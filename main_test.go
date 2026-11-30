@@ -896,3 +896,18 @@ func TestFlushPending_EvenRunAndBlockModeUnchanged(t *testing.T) {
 }
 
 var errTimeout = errors.New("timeout")
+
+// Gitea ac/hittyping#1: a stats line that reaches the last column wraps at
+// once in some terminals, and the single cursor-up that follows it then lands
+// one row too low on every update. Like the bar, it must stop one column short.
+func TestStatsLine_NeverFillsTheLastColumn(t *testing.T) {
+	s := &stats{count: 35, failures: 1, total: 35 * 73 * time.Millisecond,
+		min: 69 * time.Millisecond, max: 161 * time.Millisecond, last: 70 * time.Millisecond}
+	full := len(ansiEscape.ReplaceAllString(statsLine(s, 1000), ""))
+	for _, width := range []int{full - 5, full - 1, full, full + 1, 39, 40} {
+		got := len(ansiEscape.ReplaceAllString(statsLine(s, width), ""))
+		if got >= width {
+			t.Errorf("width %d: stats line is %d columns; want at most %d", width, got, width-1)
+		}
+	}
+}
