@@ -23,7 +23,7 @@ import (
 // cleanly pause rendering before the process is actually stopped.
 var displayMu sync.Mutex
 
-const version = "0.8.11"
+const version = "0.8.12"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
@@ -777,6 +777,15 @@ func redrawDisplay(s *stats) {
 // to its position on the bar line. Uses relative cursor movement instead
 // of save/restore to avoid position corruption from terminal scrolling.
 func printStats(s *stats, width int) {
+	// \n moves to stats line (scrolls if at bottom), print stats, then
+	// use relative up + column positioning to return to bar line.
+	fmt.Printf("\n%s%s%s%s\033[%dG", col0, clearLn, statsLine(s, width), up, s.col+1)
+}
+
+// statsLine formats the live stats line. It stops one column short of the
+// terminal edge, as the bar does: a line that reaches the last column wraps at
+// once in some terminals, and printStats returns with a single cursor-up.
+func statsLine(s *stats, width int) string {
 	total := s.count + s.failures
 	var lossPct int
 	if total > 0 {
@@ -797,11 +806,7 @@ func printStats(s *stats, width int) {
 		minMs, bold, avg.Milliseconds(), reset, s.max.Milliseconds(), gray, reset,
 		bold, s.last.Milliseconds(), reset, gray, reset)
 
-	statsText = truncateToWidth(statsText, width)
-
-	// \n moves to stats line (scrolls if at bottom), print stats, then
-	// use relative up + column positioning to return to bar line.
-	fmt.Printf("\n%s%s%s%s\033[%dG", col0, clearLn, statsText, up, s.col+1)
+	return truncateToWidth(statsText, width-1)
 }
 
 func fmtDuration(d time.Duration) string {

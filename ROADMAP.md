@@ -74,6 +74,10 @@ If hp evolves toward interactive features, consider migrating to [Bubble Tea](ht
 
 ## Completed
 
+### v0.8.12 - Stats Line Wrap Fix
+
+- [x] Stats line stops one column short of the terminal edge (no row drift in narrow panes)
+
 ### v0.8.11 - Braille Odd Runs & Sigstore Bundles
 
 - [x] Last request of an odd braille run drawn as a half cell (#37)

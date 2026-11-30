@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.8.12] - 2026-11-30
+
+### Fixed
+
+- Live display no longer drifts down a row per update in terminals that wrap at the last column: the stats line now stops one column short of the edge, as the bar does. Seen in a 39-column pane, where every stats line filled the row (ac/hittyping#1 on Gitea)
+
 ## [0.8.11] - 2026-11-18
 
 ### Security
