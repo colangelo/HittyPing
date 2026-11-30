@@ -1,0 +1,135 @@
+name: Update package managers
+
+# Publishes a release's binaries to Homebrew and Scoop. Called by release.yml;
+# run it by hand (Actions > Update package managers) to retry for a tag.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Released tag to publish (e.g., v0.8.12)'
+        required: true
+        type: string
+
+permissions: read-all
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+
+jobs:
+  update-homebrew:
+    name: Update Homebrew Formula
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Base64-encoded Homebrew formula template (avoids YAML parsing issues)
+      FORMULA_TEMPLATE: Y2xhc3MgSHAgPCBGb3JtdWxhCiAgZGVzYyAiUHJldHR5cGluZy1zdHlsZSBIVFRQKFMpIGxhdGVuY3kgbW9uaXRvciIKICBob21lcGFnZSAiaHR0cHM6Ly9naXRodWIuY29tL2NvbGFuZ2Vsby9IaXR0eVBpbmciCiAgdmVyc2lvbiAiVkVSU0lPTl9QTEFDRUhPTERFUiIKICBsaWNlbnNlICJNSVQiCgogIG9uX21hY29zIGRvCiAgICBpZiBIYXJkd2FyZTo6Q1BVLmFybT8KICAgICAgdXJsICJodHRwczovL2dpdGh1Yi5jb20vY29sYW5nZWxvL0hpdHR5UGluZy9yZWxlYXNlcy9kb3dubG9hZC92I3t2ZXJzaW9ufS9ocC1kYXJ3aW4tYXJtNjQiCiAgICAgIHNoYTI1NiAiREFSV0lOX0FSTTY0X1BMQUNFSE9MREVSIgogICAgZWxzZQogICAgICB1cmwgImh0dHBzOi8vZ2l0aHViLmNvbS9jb2xhbmdlbG8vSGl0dHlQaW5nL3JlbGVhc2VzL2Rvd25sb2FkL3Yje3ZlcnNpb259L2hwLWRhcndpbi1hbWQ2NCIKICAgICAgc2hhMjU2ICJEQVJXSU5fQU1ENjRfUExBQ0VIT0xERVIiCiAgICBlbmQKICBlbmQKCiAgb25fbGludXggZG8KICAgIGlmIEhhcmR3YXJlOjpDUFUuYXJtPwogICAgICB1cmwgImh0dHBzOi8vZ2l0aHViLmNvbS9jb2xhbmdlbG8vSGl0dHlQaW5nL3JlbGVhc2VzL2Rvd25sb2FkL3Yje3ZlcnNpb259L2hwLWxpbnV4LWFybTY0IgogICAgICBzaGEyNTYgIkxJTlVYX0FSTTY0X1BMQUNFSE9MREVSIgogICAgZWxzZQogICAgICB1cmwgImh0dHBzOi8vZ2l0aHViLmNvbS9jb2xhbmdlbG8vSGl0dHlQaW5nL3JlbGVhc2VzL2Rvd25sb2FkL3Yje3ZlcnNpb259L2hwLWxpbnV4LWFtZDY0IgogICAgICBzaGEyNTYgIkxJTlVYX0FNRDY0X1BMQUNFSE9MREVSIgogICAgZW5kCiAgZW5kCgogIGRlZiBpbnN0YWxsCiAgICBiaW5hcnkgPSBEaXJbImhwLSoiXS5maXJzdCB8fCAiaHAiCiAgICBiaW4uaW5zdGFsbCBiaW5hcnkgPT4gImhwIgogIGVuZAoKICB0ZXN0IGRvCiAgICBhc3NlcnRfbWF0Y2ggImhwIChoaXR0eXBpbmcpIiwgc2hlbGxfb3V0cHV0KCIje2Jpbn0vaHAgLS12ZXJzaW9uIikKICBlbmQKZW5kCg==
+    steps:
+      - name: Calculate checksums
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          BASE_URL="https://github.com/colangelo/HittyPing/releases/download/${RELEASE_TAG}"
+
+          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+
+          curl -fsSL "${BASE_URL}/hp-darwin-arm64" | sha256sum | cut -d' ' -f1 > darwin-arm64.sha
+          curl -fsSL "${BASE_URL}/hp-darwin-amd64" | sha256sum | cut -d' ' -f1 > darwin-amd64.sha
+          curl -fsSL "${BASE_URL}/hp-linux-arm64" | sha256sum | cut -d' ' -f1 > linux-arm64.sha
+          curl -fsSL "${BASE_URL}/hp-linux-amd64" | sha256sum | cut -d' ' -f1 > linux-amd64.sha
+
+      - name: Update homebrew-tap
+        env:
+          DEPLOY_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          # Write deploy key for colangelo/homebrew-tap only (Gitea ac/hittyping#2)
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone git@github.com:colangelo/homebrew-tap.git
+          cd homebrew-tap
+
+          echo "$FORMULA_TEMPLATE" | base64 -d > Formula/hp.rb
+
+          sed -i "s/VERSION_PLACEHOLDER/${VERSION}/" Formula/hp.rb
+          sed -i "s/DARWIN_ARM64_PLACEHOLDER/$(cat ../darwin-arm64.sha)/" Formula/hp.rb
+          sed -i "s/DARWIN_AMD64_PLACEHOLDER/$(cat ../darwin-amd64.sha)/" Formula/hp.rb
+          sed -i "s/LINUX_ARM64_PLACEHOLDER/$(cat ../linux-arm64.sha)/" Formula/hp.rb
+          sed -i "s/LINUX_AMD64_PLACEHOLDER/$(cat ../linux-amd64.sha)/" Formula/hp.rb
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Formula/hp.rb
+          git diff --staged --quiet || git commit -m "Update hp to v${VERSION}"
+          git push
+
+  update-scoop:
+    name: Update Scoop Manifest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Calculate checksums
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          BASE_URL="https://github.com/colangelo/HittyPing/releases/download/${RELEASE_TAG}"
+
+          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+
+          curl -fsSL "${BASE_URL}/hp-windows-amd64.exe" | sha256sum | cut -d' ' -f1 > windows-amd64.sha
+          curl -fsSL "${BASE_URL}/hp-windows-arm64.exe" | sha256sum | cut -d' ' -f1 > windows-arm64.sha
+
+      - name: Update scoop-bucket
+        env:
+          DEPLOY_KEY: ${{ secrets.SCOOP_BUCKET_DEPLOY_KEY }}
+        run: |
+          # Write deploy key for colangelo/scoop-bucket only (Gitea ac/hittyping#2)
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone git@github.com:colangelo/scoop-bucket.git
+          cd scoop-bucket
+
+          WINDOWS_AMD64=$(cat ../windows-amd64.sha)
+          WINDOWS_ARM64=$(cat ../windows-arm64.sha)
+
+          jq -n \
+            --arg version "$VERSION" \
+            --arg hash64 "$WINDOWS_AMD64" \
+            --arg hasharm "$WINDOWS_ARM64" \
+            '{
+              version: $version,
+              description: "Prettyping-style HTTP(S) latency monitor",
+              homepage: "https://github.com/colangelo/HittyPing",
+              license: "MIT",
+              architecture: {
+                "64bit": {
+                  url: "https://github.com/colangelo/HittyPing/releases/download/v\($version)/hp-windows-amd64.exe#/hp.exe",
+                  hash: $hash64
+                },
+                arm64: {
+                  url: "https://github.com/colangelo/HittyPing/releases/download/v\($version)/hp-windows-arm64.exe#/hp.exe",
+                  hash: $hasharm
+                }
+              },
+              bin: "hp.exe",
+              checkver: { github: "https://github.com/colangelo/HittyPing" },
+              autoupdate: {
+                architecture: {
+                  "64bit": { url: "https://github.com/colangelo/HittyPing/releases/download/v$version/hp-windows-amd64.exe#/hp.exe" },
+                  arm64: { url: "https://github.com/colangelo/HittyPing/releases/download/v$version/hp-windows-arm64.exe#/hp.exe" }
+                }
+              }
+            }' > bucket/hp.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bucket/hp.json
+          git diff --staged --quiet || git commit -m "Update hp to v${VERSION}"
+          git push

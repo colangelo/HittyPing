@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- CI: Homebrew and Scoop updates moved to `.github/workflows/packages.yml` (called by the release, can be rerun by hand for a tag) and push with one write deploy key per package repo; the shared `HOMEBREW_TAP_TOKEN` stopped authenticating and failed both updates for v0.8.12 (ac/hittyping#2 on Gitea)
+
 ## [0.8.12] - 2026-11-30
 
 ### Fixed
