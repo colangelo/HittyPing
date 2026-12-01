@@ -10,7 +10,7 @@ hp (formerly hittyping) is a prettyping-style HTTP(S) latency monitor written in
 
 ```bash
 just build         # Build binary (~10MB, includes HTTP/3)
-just install       # Build and install to /usr/local/bin
+just install       # Build, sign with the stable identity (mac-sign), install to /usr/local/bin
 just run           # Build and run with default target
 just test          # Run tests
 just fmt           # Format code
@@ -21,6 +21,7 @@ just clean         # Remove binary
 just verify-release  # Download + cosign-verify the latest release (into a temp dir, never the checkout)
 just test-verify   # Check both verify recipes pass and leave the checkout unchanged (network, cosign)
 just fuzz          # Fuzz the input parsers (30s each)
+just sign-installed  # Re-sign the brew-installed hp with the stable identity (after a brew upgrade)
 ```
 
 Or directly with Go:

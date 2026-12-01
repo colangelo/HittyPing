@@ -6,6 +6,7 @@ All notable changes to hp (hittyping) will be documented in this file.
 
 ### Changed
 
+- `just install` signs with the stable Apple Development identity through macos-setup's `mac-sign` (identifier `dev.colangelo.hp`; ad-hoc where mac-sign is missing); new `just sign-installed` signs the Homebrew-installed hp, so Little Snitch rules and macOS grants survive upgrades. `just verify-installed` accepts a locally re-signed binary when its code matches the cosign-verified release (ac/hittyping#3 on Gitea)
 - CI: Homebrew and Scoop updates moved to `.github/workflows/packages.yml` (called by the release, can be rerun by hand for a tag) and push with one write deploy key per package repo; the shared `HOMEBREW_TAP_TOKEN` stopped authenticating and failed both updates for v0.8.12 (ac/hittyping#2 on Gitea)
 
 ## [0.8.12] - 2026-11-30

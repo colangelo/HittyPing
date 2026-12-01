@@ -8,10 +8,29 @@ default:
 build:
     go build -o hp .
 
-# Install to /usr/local/bin (with ad-hoc signing for macOS)
+# Stable code-signing identity (macos-setup #114): Little Snitch and macOS grants survive rebuilds
+mac_sign := env_var_or_default("MAC_SIGN", home_directory() / "_sync/dev/macos-setup/bin/mac-sign")
+sign_id := "dev.colangelo.hp"
+
+# Sign a binary with mac-sign; ad-hoc only where mac-sign is not installed
+sign PATH:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -x "{{mac_sign}}" ]]; then
+      "{{mac_sign}}" "{{PATH}}" "{{sign_id}}"
+    else
+      echo "mac-sign not found at {{mac_sign}}: ad-hoc signing {{PATH}}"
+      codesign --force --sign - "{{PATH}}"
+    fi
+
+# Install to /usr/local/bin, signed with the stable identity
 install: build
+    just sign hp
     sudo cp hp /usr/local/bin/
-    sudo codesign --force --sign - /usr/local/bin/hp
+
+# Sign the Homebrew-installed hp in place (run after brew installs or upgrades colangelo/tap/hp)
+sign-installed:
+    just sign "$(realpath "$(brew --prefix hp)/bin/hp")"
 
 # Uninstall from /usr/local/bin
 uninstall:
@@ -119,18 +138,33 @@ verify-installed:
     TMP="${TMPDIR:-/tmp}"
     DIR=$(mktemp -d "${TMP%/}/hp-verify-installed.XXXXXX")
     trap 'rm -rf "$DIR"' EXIT
-    echo "Downloading signatures for ${BIN}..."
+    echo "Downloading release ${BIN} and its signature..."
+    REL="${DIR}/${BIN}"
+    curl -fsSL -o "${REL}" "${BASE_URL}/${BIN}"
     ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp 'github.com/colangelo/HittyPing')
-    if curl -fsSL -o "${DIR}/${BIN}.sigstore.json" "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
+    if curl -fsSL -o "${REL}.sigstore.json" "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
       echo "Verifying Sigstore bundle..."
-      cosign verify-blob --bundle "${DIR}/${BIN}.sigstore.json" "${ID[@]}" "${HP_PATH}"
+      cosign verify-blob --bundle "${REL}.sigstore.json" "${ID[@]}" "${REL}"
     else
       echo "No Sigstore bundle (release before v0.8.11): verifying .sig/.pem..."
-      curl -fsSL -o "${DIR}/${BIN}.sig" "${BASE_URL}/${BIN}.sig"
-      curl -fsSL -o "${DIR}/${BIN}.pem" "${BASE_URL}/${BIN}.pem"
-      cosign verify-blob --signature "${DIR}/${BIN}.sig" --certificate "${DIR}/${BIN}.pem" "${ID[@]}" "${HP_PATH}"
+      curl -fsSL -o "${REL}.sig" "${BASE_URL}/${BIN}.sig"
+      curl -fsSL -o "${REL}.pem" "${BASE_URL}/${BIN}.pem"
+      cosign verify-blob --signature "${REL}.sig" --certificate "${REL}.pem" "${ID[@]}" "${REL}"
     fi
-    echo "Verified! ${HP_PATH} matches signed release v${VERSION}"
+    if cmp -s "${HP_PATH}" "${REL}"; then
+      echo "Verified! ${HP_PATH} matches signed release v${VERSION}"
+      exit 0
+    fi
+    # Re-signed locally (just sign-installed): compare the code under one normalized signature
+    command -v codesign >/dev/null || { echo "FAIL: ${HP_PATH} differs from the signed release"; exit 1; }
+    for f in "${HP_PATH}:installed" "${REL}:release"; do
+      cp "${f%%:*}" "${DIR}/${f##*:}"
+      codesign --remove-signature "${DIR}/${f##*:}"
+      codesign --force --sign - --identifier hp.verify "${DIR}/${f##*:}" 2>/dev/null
+    done
+    cmp -s "${DIR}/installed" "${DIR}/release" || { echo "FAIL: ${HP_PATH} code differs from the signed release v${VERSION}"; exit 1; }
+    SIGNER=$(codesign -dv "${HP_PATH}" 2>&1 | sed -n 's/^Identifier=//p')
+    echo "Verified! ${HP_PATH} has the code of signed release v${VERSION}, re-signed locally as ${SIGNER}"
 
 # Check that verify-release and verify-installed leave the checkout untouched (needs network, cosign, an installed hp)
 test-verify:
