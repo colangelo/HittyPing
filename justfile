@@ -108,8 +108,8 @@ verify-release:
     echo "Verified! Binary: ${DIR}/${BIN}"
 
 # Send a release's ready-to-live timings to the delivery dashboard (run after the release finishes)
-delivery TAG:
-    python3 -I scripts/delivery_event.py {{TAG}}
+delivery +TAGS:
+    python3 -I scripts/delivery_event.py {{TAGS}}
 
 # Bump version (major, minor, or patch)
 bump PART="patch":

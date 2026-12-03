@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Emit delivery events (ready -> live) for one hp release, from GitHub's own timings.
 
-Usage: scripts/delivery_event.py vX.Y.Z [--dry-run]
+Usage: scripts/delivery_event.py vX.Y.Z [vA.B.C ...] [--dry-run]
 
 Format and collector: ac/monitoring tools/delivery-events/README.md (house rule
 small-change-to-prod-in-10-minutes). The release workflow runs on GitHub runners, which
@@ -18,7 +18,8 @@ from typing import Any
 
 REPO = "colangelo/HittyPing"
 PROJECT = "hittyping"
-SOURCE = "hp-release"
+# A new name whenever the events' meaning or a backfill changes (README: two definitions in one stream count twice).
+SOURCE = "hp-release-2"
 EMIT = Path.home() / "_sync/dev/monitoring/tools/delivery-events/delivery_events.py"
 # Commits that only get a change through the gate, or bump the release, never move "ready".
 NOT_READY = re.compile(
@@ -79,20 +80,14 @@ def events(tag: str) -> list[dict]:
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
+    tags = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not tags:
         raise SystemExit(__doc__)
-    tag, dry = sys.argv[1], "--dry-run" in sys.argv[2:]
-    for e in events(tag):
-        print(json.dumps(e))
-        if dry:
-            continue
-        cmd = [sys.executable, str(EMIT), "emit", "--project", e["project"], "--change", e["change"],
-               "--step", e["step"], "--start", e["start"], "--end", e["end"], "--source", e["source"],
-               "--detail", e["detail"]]
-        if e.get("ok") is False:
-            cmd += ["--ok", "false"]
-        subprocess.run(cmd, check=True)
-
+    # One helper call for every event: it sorts them oldest first, as the stream requires.
+    body = "".join(json.dumps(e) + "\n" for tag in tags for e in events(tag))
+    sys.stdout.write(body)
+    if "--dry-run" not in sys.argv[1:]:
+        subprocess.run([sys.executable, str(EMIT), "emit", "--file", "-"], input=body, text=True, check=True)
 
 if __name__ == "__main__":
     main()
