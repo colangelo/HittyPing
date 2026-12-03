@@ -107,6 +107,10 @@ verify-release:
     chmod +x "${BIN}"
     echo "Verified! Binary: ${DIR}/${BIN}"
 
+# Send a release's ready-to-live timings to the delivery dashboard (run after the release finishes)
+delivery TAG:
+    python3 -I scripts/delivery_event.py {{TAG}}
+
 # Bump version (major, minor, or patch)
 bump PART="patch":
     #!/usr/bin/env bash

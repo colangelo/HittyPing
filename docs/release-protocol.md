@@ -133,6 +133,12 @@ docker manifest inspect ghcr.io/colangelo/hp:vX.Y.Z
 docker run --rm ghcr.io/colangelo/hp:vX.Y.Z --version
 ```
 
+Then send the ready-to-live timings to the delivery dashboard (house rule: a small change is live within 10 minutes of being ready):
+
+```bash
+just delivery vX.Y.Z
+```
+
 ### 8. Post-Release
 
 ```bash
