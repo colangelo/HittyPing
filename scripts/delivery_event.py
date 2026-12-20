@@ -3,13 +3,14 @@
 
 Usage: scripts/delivery_event.py vX.Y.Z [vA.B.C ...] [--dry-run]
 
-Format and collector: ac/monitoring tools/delivery-events/README.md (house rule
-small-change-to-prod-in-10-minutes). The release workflow runs on GitHub runners, which
-cannot reach the tailnet collector, so `just delivery <tag>` runs this from a Mac after
-the release finishes (docs/release-protocol.md step 7).
+The events go to a private collector whose emitter script is named by the
+DELIVERY_EVENTS_EMIT environment variable (set it in .env). The release workflow runs on
+GitHub runners, which cannot reach that collector, so `just delivery <tag>` runs this from
+a Mac after the release finishes (docs/release-protocol.md step 7).
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,7 @@ REPO = "colangelo/HittyPing"
 PROJECT = "hittyping"
 # A new name whenever the events' meaning or a backfill changes (README: two definitions in one stream count twice).
 SOURCE = "hp-release-2"
-EMIT = Path.home() / "_sync/dev/monitoring/tools/delivery-events/delivery_events.py"
+EMIT = Path(os.path.expanduser(os.environ.get("DELIVERY_EVENTS_EMIT", "/nonexistent")))
 # Commits that only get a change through the gate, or bump the release, never move "ready".
 NOT_READY = re.compile(
     r"^(style|fixup|format|lint|ci|fix ci|ruff format|chore: prepare v|chore\(release\)|Merge )", re.I
@@ -87,6 +88,8 @@ def main() -> None:
     body = "".join(json.dumps(e) + "\n" for tag in tags for e in events(tag))
     sys.stdout.write(body)
     if "--dry-run" not in sys.argv[1:]:
+        if not EMIT.is_file():
+            raise SystemExit("set DELIVERY_EVENTS_EMIT (in .env) to the delivery-events emitter script")
         subprocess.run([sys.executable, str(EMIT), "emit", "--file", "-"], input=body, text=True, check=True)
 
 if __name__ == "__main__":

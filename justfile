@@ -1,5 +1,8 @@
 # hp - prettyping-style HTTP(S) latency monitor
 
+# Local, untracked settings (MAC_SIGN, DELIVERY_EVENTS_EMIT) come from .env
+set dotenv-load
+
 # Default: list available commands
 default:
     @just --list
@@ -8,15 +11,16 @@ default:
 build:
     go build -o hp .
 
-# Stable code-signing identity (macos-setup #114): Little Snitch and macOS grants survive rebuilds
-mac_sign := env_var_or_default("MAC_SIGN", home_directory() / "_sync/dev/macos-setup/bin/mac-sign")
+# Stable code-signing identity: Little Snitch and macOS grants survive rebuilds.
+# MAC_SIGN names the signing helper (path or command on PATH); set it in .env.
+mac_sign := env_var_or_default("MAC_SIGN", "mac-sign")
 sign_id := "dev.colangelo.hp"
 
 # Sign a binary with mac-sign; ad-hoc only where mac-sign is not installed
 sign PATH:
     #!/usr/bin/env bash
     set -euo pipefail
-    if [[ -x "{{mac_sign}}" ]]; then
+    if command -v "{{mac_sign}}" >/dev/null 2>&1; then
       "{{mac_sign}}" "{{PATH}}" "{{sign_id}}"
     else
       echo "mac-sign not found at {{mac_sign}}: ad-hoc signing {{PATH}}"
