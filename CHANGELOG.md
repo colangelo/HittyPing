@@ -2,17 +2,29 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-27
 
 ### Changed
 
-- CI: Homebrew and Scoop updates moved to `.github/workflows/packages.yml` (called by the release, can be rerun by hand for a tag) and push with one write deploy key per package repo; the shared `HOMEBREW_TAP_TOKEN` stopped authenticating and failed both updates for v0.8.12 (ac/hittyping#2 on Gitea)
+- Braille mode draws failures as a red `!` again by default, so an offline host does not look like a slow one. A cell shows it when either of its two requests failed (up to 0.8.6 a single failure left a blank half). `--fail-style dots` keeps the purple `⣿` of 0.8.7 to 0.8.12
+- `just verify-installed` accepts a binary that was re-signed locally when its code matches the cosign-verified release
+- README rewritten, with new screenshots
+- Releases update Homebrew and Scoop from their own workflow, which can be rerun for a tag; the updates for v0.8.12 had failed
+
+### Security
+
+- Bump `golang.org/x/net` 0.62.0 → 0.65.0 (GO-2026-7051, excessive CPU use on some host names, fixed in 0.64.0); also `x/crypto` 0.62.0, `x/text` 0.45.0 and `x/sys` 0.51.0
+
+### Removed
+
+- The beta channel (`hp-beta`)
+- The e-mail address for security reports: use GitHub's private vulnerability reporting
 
 ## [0.8.12] - 2026-11-30
 
 ### Fixed
 
-- Live display no longer drifts down a row per update in terminals that wrap at the last column: the stats line now stops one column short of the edge, as the bar does. Seen in a 39-column pane, where every stats line filled the row (ac/hittyping#1 on Gitea)
+- Live display no longer drifts down a row per update in terminals that wrap at the last column: the stats line now stops one column short of the edge, as the bar does. Seen in a 39-column pane, where every stats line filled the row
 
 ## [0.8.11] - 2026-11-18
 
@@ -104,7 +116,6 @@ All notable changes to hp (hittyping) will be documented in this file.
 - Connection timeline in exit summary: color-coded UP/DOWN periods with start times, durations, and request counts for diagnosing intermittent outages
 - Timeline only appears when failures occurred (no noise for clean sessions)
 - Truncation for flappy connections: shows first 5 + last 5 periods when exceeding 20 transitions
-- OpenSpec commands and skills for Claude Code
 
 ## [0.8.3] - 2026-02-23
 
@@ -388,7 +399,6 @@ All notable changes to hp (hittyping) will be documented in this file.
 - `--nolegend` flag to hide the legend line for cleaner output
 - Ad-hoc code signing on macOS install to prevent Gatekeeper kills
 - justfile with `build`, `install`, `run`, and `clean` recipes
-- CLAUDE.md for repository guidance
 
 ### Changed
 

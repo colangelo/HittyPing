@@ -1,4 +1,4 @@
-# `hp :// HittyPing`
+# hp (HittyPing)
 
 <p align="center">
   <a href="https://github.com/colangelo/HittyPing/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/colangelo/HittyPing/ci.yml?branch=main" alt="CI"></a>
@@ -8,34 +8,19 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
 </p>
 
-PrettyPing-style HTTP(S) latency monitor with Unicode block visualization and color-coded response times.
+[prettyping](https://github.com/denilsonsa/prettyping) for HTTP: watch the latency of a website or an API in your terminal, one colored
+block per request, over HTTP/1.1, HTTP/2 or HTTP/3.
 
 <p align="center">
-  <img src="img/hittyping.png" alt="hp output" width="730">
+  <img src="img/bar.png" alt="hp: green, yellow and red blocks for latency, a red ! for each lost request, then the summary with its UP and DOWN times" width="800">
 </p>
 
-**New** in **v0.8.0** Braille characters visualization `-b / --braille` with 2x denser output:
+Slow and offline never look the same: a slow answer is a tall red block, a lost request is a red `!`. When something was lost, the
+summary says when the host was down and for how long.
 
-<p align="center">
-  <img src="img/hittyping-braille.png" alt="hp output" width="748">
-</p>
+## Install
 
-## Features
-
-- PrettyPing-style Unicode block visualization
-- Protocol selection: HTTP/1.1 (`-1`), HTTP/2 (`-2`), HTTP/3 (QUIC) (`-3`)
-- Auto-downgrade HTTP/3 → 2 → 1 → plain on failures (`-d` secure, `-D` insecure)
-- Live min/avg/max statistics
-- Color-coded latency (green/yellow/red)
-- Configurable color thresholds via flags or env vars
-- Optional Braille characters visualization (`-b`) with 2x density
-- Request count limit (`-c`) like `ping -c`
-- Connection timeline on exit: color-coded UP/DOWN periods for diagnosing intermittent outages
-- Summary at exit, including graceful `Ctrl+C`
-
-## Installation
-
-### Homebrew (macOS/Linux)
+### Homebrew (macOS, Linux)
 
 ```bash
 brew install colangelo/tap/hp
@@ -48,38 +33,41 @@ scoop bucket add colangelo https://github.com/colangelo/scoop-bucket
 scoop install hp
 ```
 
-### From source
+### Docker
 
 ```bash
-go install github.com/colangelo/HittyPing@latest   # installs the binary as HittyPing (v0.8.10+)
+docker run --rm -t ghcr.io/colangelo/hp cloudflare.com
+```
 
-# Or clone and build
+### From releases
+
+Download the file for your system from [Releases](https://github.com/colangelo/HittyPing/releases): macOS 13 or later, Linux and
+Windows, each for Intel/AMD (`amd64`) and ARM (`arm64`). Then, on macOS or Linux:
+
+```bash
+chmod +x hp-*
+sudo mv hp-* /usr/local/bin/hp
+```
+
+Every release is signed with [cosign](https://docs.sigstore.dev/). To check a download, see [SECURITY.md](SECURITY.md).
+
+### From source
+
+Needs Go 1.27 or later.
+
+```bash
+go install github.com/colangelo/HittyPing@latest   # installs the command as HittyPing
+```
+
+Or clone and build:
+
+```bash
 git clone https://github.com/colangelo/HittyPing.git
 cd HittyPing
 go build -o hp .
 ```
 
-### Docker
-
-```bash
-docker run --rm ghcr.io/colangelo/hp cloudflare.com
-```
-
-### From releases
-
-Download the binary for your platform from [Releases](https://github.com/colangelo/HittyPing/releases).
-
-**Verify download** (optional):
-
-```bash
-cosign verify-blob --signature hp-linux-amd64.sig --certificate hp-linux-amd64.pem \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp 'github.com/colangelo/HittyPing' hp-linux-amd64
-```
-
-See [SECURITY.md](SECURITY.md) for full verification instructions.
-
-## Usage
+## Use
 
 ```bash
 hp                              # Default: https://1.1.1.1
@@ -98,12 +86,34 @@ hp -3 dns.google                # HTTP/3 (QUIC)
 hp -3 -d example.com            # HTTP/3 with auto-downgrade on failures
 hp -3 -D example.com            # Auto-downgrade including plain HTTP
 hp -b cloudflare.com            # Braille mode (2x density)
-hp -b --fail-style bang site    # Braille failures as red ! (pre-0.8.7 look)
+hp -b --fail-style dots site    # Braille failures as purple cells
 hp --skill                      # Print the agent skill (usage guide for AI agents)
 hp -g 50 -y 100 cloudflare.com  # Custom thresholds (ms)
 HTTPS_PROXY=socks5://host:1080 hp site  # Via SOCKS5 proxy
 HTTP_PROXY=http://proxy:8080 hp -1 site # Via HTTP proxy
 ```
+
+## Reading the bar
+
+| | Block mode | Braille mode (`-b`) |
+|---|---|---|
+| Fast, below 150 ms | green `▁▂▃` | green `⡀⡄` |
+| Medium, below 400 ms | yellow `▄▅` | yellow `⡆` |
+| Slow, 400 ms or more | red `▆▇█` | red `⡇` |
+| No answer | red `!` | red `!` |
+
+- hp sends a request every interval, whatever happens to the earlier ones, as ping does. So the bar is also a clock, and the loss is the
+  share of time the host did not answer.
+- Any HTTP answer counts as up, also a 404 or a 503: hp measures whether the host answers and how fast, not whether the page is right.
+- Each request opens a new connection, so the time includes DNS, TCP and TLS. It is higher than a ping.
+- `-g` and `-y` move the color limits.
+
+Braille mode puts two requests in each cell, for twice the history in the same width. A cell with a lost request is a red `!`, also when
+the other one was answered. `--fail-style dots` draws it as a purple `⣿` instead.
+
+<p align="center">
+  <img src="img/braille.png" alt="hp in braille mode, with the legend" width="800">
+</p>
 
 ## Flags
 
@@ -114,7 +124,7 @@ HTTP_PROXY=http://proxy:8080 hp -1 site # Via HTTP proxy
 | `-j` | `--jitter` | | 0 | Max random jitter to add to interval (e.g., 200ms, 3s) |
 | `-t` | `--timeout` | | 5s | Request timeout |
 | `-b` | `--braille` | | false | Use braille visualization (2x density) |
-| | `--fail-style` | `HP_FAIL_STYLE` | dots | Braille failure marker: `dots` (purple ⣿) or `bang` (red !, the look up to 0.8.6) |
+| | `--fail-style` | `HP_FAIL_STYLE` | bang | Braille failure marker: `bang` (red !) or `dots` (purple ⣿) |
 | | `--legend` | | false | Show legend (hidden by default) |
 | | `--noheader` | | false | Hide header line |
 | `-q` | `--quiet` | | false | Hide header and legend |
@@ -132,27 +142,27 @@ HTTP_PROXY=http://proxy:8080 hp -1 site # Via HTTP proxy
 | | `--skill` | | | Print the agent skill (how an AI agent should run and read hp) |
 | `-h` | `--help` | | | Show help |
 
-## Visual Guide
+## With AI agents
 
-- **Green** (▁▂▃): Fast - below green threshold
-- **Yellow** (▄▅): Medium - between green and yellow thresholds
-- **Red** (▆▇█): Slow - above yellow threshold
-- **Red** ( ! ): Request failed
+`hp --skill` prints a guide that tells an agent how to run hp and read its output.
 
-Block height scales within each color zone based on latency.
+## Development
 
-In braille mode (`-b`) a cell holds two requests, and a cell with a failure is a purple `⣿`. `--fail-style bang` brings back the look up to 0.8.6: a red `!` when both requests failed, and a blank column when one did.
+```bash
+just          # list the recipes
+just build
+just test
+just ci       # lint, vulnerability check, tests
+```
 
-## Platform Support
+The plans are in [ROADMAP.md](ROADMAP.md), the changes in [CHANGELOG.md](CHANGELOG.md).
 
-Developed on macOS. Tested on Windows and Linux.
+## Credits
 
-<img src="img/tested-on-windows-linux.png" alt="hp running on Windows 11 and Ubuntu Linux" width="720">
-
-## Roadmap
-
-See [ROADMAP.md](ROADMAP.md) for planned features including multi-target mode and potential TUI enhancements.
+- [prettyping](https://github.com/denilsonsa/prettyping) by Denilson Sá Maia: the idea and the look. hp is a separate program and
+  shares no code with it.
+- [quic-go](https://github.com/quic-go/quic-go) for HTTP/3 and [pflag](https://github.com/spf13/pflag) for the flags.
 
 ## License
 
-MIT
+[MIT](LICENSE)

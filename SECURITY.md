@@ -13,7 +13,7 @@ Only the latest release is supported with security fixes.
 
 **Please DO NOT open a public issue for security reports.**
 
-Use [GitHub Private Vulnerability Reporting](../../security/advisories/new) or email: security@colangelo.dev
+Use [GitHub Private Vulnerability Reporting](../../security/advisories/new).
 
 Include:
 - Version or commit hash
@@ -93,7 +93,7 @@ cosign verify-blob \
 rm -f "${BIN}.sigstore.json"
 ```
 
-Or if you have the repo cloned: `just verify-installed`
+Or if you have the repo cloned: `just verify-installed` (it also accepts a binary re-signed locally, by comparing its code with the verified release)
 
 ### Verify checksums only (no cosign)
 
