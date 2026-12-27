@@ -12,7 +12,7 @@ Monitor multiple hosts simultaneously with independent timing per target.
 hp google.com cloudflare.com 1.1.1.1
 ```
 
-**Design**: Stacked rows with labels above bars (see `docs/multi-target-spec.md`)
+**Design**: Stacked rows with labels above bars
 
 ```txt
 HP multi-target (3 hosts)
@@ -73,6 +73,10 @@ If hp evolves toward interactive features, consider migrating to [Bubble Tea](ht
 ---
 
 ## Completed
+
+### v0.9.0 - Red `!` in Braille Mode
+
+- [x] Braille failures are a red `!` again by default, also when one request of a pair fails
 
 ### v0.8.12 - Stats Line Wrap Fix
 

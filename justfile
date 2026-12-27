@@ -4,14 +4,17 @@
 default:
     @just --list
 
+# Maintainer recipes, only in the maintainer's checkout
+import? 'internal.just'
+
 # Build the binary (~10MB, includes HTTP/3)
 build:
     go build -o hp .
 
-# Install to /usr/local/bin (with ad-hoc signing for macOS)
+# Install to /usr/local/bin
 install: build
+    if just --show sign >/dev/null 2>&1; then just sign hp; fi
     sudo cp hp /usr/local/bin/
-    sudo codesign --force --sign - /usr/local/bin/hp
 
 # Uninstall from /usr/local/bin
 uninstall:
@@ -56,11 +59,6 @@ ci:
 clean:
     rm -f hp
 
-# Trigger beta build from dev branch (requires gh CLI)
-beta:
-    command gh workflow run beta.yml --ref dev
-    @echo "Beta workflow triggered. Monitor: command gh run watch"
-
 # Download and verify latest release for current platform
 verify-release:
     #!/usr/bin/env bash
@@ -88,22 +86,6 @@ verify-release:
     chmod +x "${BIN}"
     echo "Verified! Binary: ${DIR}/${BIN}"
 
-# Bump version (major, minor, or patch)
-bump PART="patch":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    CURRENT=$(grep 'const version = ' main.go | sed 's/.*"\(.*\)".*/\1/')
-    IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
-    case "{{PART}}" in
-        major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-        minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
-        patch) PATCH=$((PATCH + 1)) ;;
-        *) echo "Usage: just bump [major|minor|patch]"; exit 1 ;;
-    esac
-    NEW="${MAJOR}.${MINOR}.${PATCH}"
-    sed -i '' "s/const version = \"$CURRENT\"/const version = \"$NEW\"/" main.go
-    echo "Bumped version: $CURRENT → $NEW"
-
 # Verify installed hp binary (from brew/scoop) against release signatures
 verify-installed:
     #!/usr/bin/env bash
@@ -119,18 +101,33 @@ verify-installed:
     TMP="${TMPDIR:-/tmp}"
     DIR=$(mktemp -d "${TMP%/}/hp-verify-installed.XXXXXX")
     trap 'rm -rf "$DIR"' EXIT
-    echo "Downloading signatures for ${BIN}..."
+    echo "Downloading release ${BIN} and its signature..."
+    REL="${DIR}/${BIN}"
+    curl -fsSL -o "${REL}" "${BASE_URL}/${BIN}"
     ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp 'github.com/colangelo/HittyPing')
-    if curl -fsSL -o "${DIR}/${BIN}.sigstore.json" "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
+    if curl -fsSL -o "${REL}.sigstore.json" "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
       echo "Verifying Sigstore bundle..."
-      cosign verify-blob --bundle "${DIR}/${BIN}.sigstore.json" "${ID[@]}" "${HP_PATH}"
+      cosign verify-blob --bundle "${REL}.sigstore.json" "${ID[@]}" "${REL}"
     else
       echo "No Sigstore bundle (release before v0.8.11): verifying .sig/.pem..."
-      curl -fsSL -o "${DIR}/${BIN}.sig" "${BASE_URL}/${BIN}.sig"
-      curl -fsSL -o "${DIR}/${BIN}.pem" "${BASE_URL}/${BIN}.pem"
-      cosign verify-blob --signature "${DIR}/${BIN}.sig" --certificate "${DIR}/${BIN}.pem" "${ID[@]}" "${HP_PATH}"
+      curl -fsSL -o "${REL}.sig" "${BASE_URL}/${BIN}.sig"
+      curl -fsSL -o "${REL}.pem" "${BASE_URL}/${BIN}.pem"
+      cosign verify-blob --signature "${REL}.sig" --certificate "${REL}.pem" "${ID[@]}" "${REL}"
     fi
-    echo "Verified! ${HP_PATH} matches signed release v${VERSION}"
+    if cmp -s "${HP_PATH}" "${REL}"; then
+      echo "Verified! ${HP_PATH} matches signed release v${VERSION}"
+      exit 0
+    fi
+    # Re-signed locally: compare the code under one normalized signature
+    command -v codesign >/dev/null || { echo "FAIL: ${HP_PATH} differs from the signed release"; exit 1; }
+    for f in "${HP_PATH}:installed" "${REL}:release"; do
+      cp "${f%%:*}" "${DIR}/${f##*:}"
+      codesign --remove-signature "${DIR}/${f##*:}"
+      codesign --force --sign - --identifier hp.verify "${DIR}/${f##*:}" 2>/dev/null
+    done
+    cmp -s "${DIR}/installed" "${DIR}/release" || { echo "FAIL: ${HP_PATH} code differs from the signed release v${VERSION}"; exit 1; }
+    SIGNER=$(codesign -dv "${HP_PATH}" 2>&1 | sed -n 's/^Identifier=//p')
+    echo "Verified! ${HP_PATH} has the code of signed release v${VERSION}, re-signed locally as ${SIGNER}"
 
 # Check that verify-release and verify-installed leave the checkout untouched (needs network, cosign, an installed hp)
 test-verify:

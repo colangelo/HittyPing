@@ -23,7 +23,7 @@ import (
 // cleanly pause rendering before the process is actually stopped.
 var displayMu sync.Mutex
 
-const version = "0.8.12"
+const version = "0.9.0"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
@@ -83,13 +83,22 @@ var (
 type failStyle int
 
 const (
-	failDots failStyle = iota // purple full cell ⣿ for any pair holding a failure (0.8.7+)
-	failBang                  // red "!" for two failures, blank side for one (up to 0.8.6)
+	failBang failStyle = iota // red "!", as in block mode
+	failDots                  // purple full cell ⣿
 )
 
 var failStyleNames = map[string]failStyle{"dots": failDots, "bang": failBang}
 
-var brailleFail = failDots
+var brailleFail = failBang
+
+// failMark is the braille cell for a lost request. It takes the whole cell, so
+// a single loss in a pair is never hidden behind the request that answered.
+func failMark() string {
+	if brailleFail == failDots {
+		return purple + bold + "⣿" + reset
+	}
+	return red + bold + "!" + reset
+}
 
 func parseFailStyle(name string) (failStyle, error) {
 	if fs, ok := failStyleNames[strings.ToLower(name)]; ok {
@@ -189,10 +198,7 @@ func flushPending(s *stats) {
 func getBrailleHalf(rtt time.Duration) string {
 	h := getBrailleHeight(rtt)
 	if h < 0 {
-		if brailleFail == failDots {
-			return purple + bold + "⣿" + reset
-		}
-		return red + bold + "!" + reset
+		return failMark()
 	}
 	return getColorForRTT(rtt) + string(rune(0x2800)+brailleLeft[h]) + reset
 }
@@ -236,7 +242,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 		showLegend:        fs.Bool("legend", false, "show the legend line"),
 		noHeader:          fs.Bool("noheader", false, "hide the header line"),
 		useBraille:        fs.BoolP("braille", "b", false, "use braille visualization (2x density)"),
-		failStyle:         fs.String("fail-style", "", "braille failure marker: dots (purple ⣿) or bang (red !, up to 0.8.6) (env: HP_FAIL_STYLE)"),
+		failStyle:         fs.String("fail-style", "", "braille failure marker: bang (red !, default) or dots (purple ⣿) (env: HP_FAIL_STYLE)"),
 		quiet:             fs.BoolP("quiet", "q", false, "hide header and legend"),
 		silent:            fs.BoolP("silent", "Q", false, "hide header, legend, and final stats"),
 		minFlag:           fs.Int64P("min", "m", 0, "min latency baseline in ms (env: HP_MIN)"),
@@ -415,12 +421,8 @@ func main() {
 	}
 	if *o.showLegend && !*o.quiet && !*o.silent {
 		if *o.useBraille {
-			failColor, failGlyph := purple, "⣿"
-			if brailleFail == failBang {
-				failColor, failGlyph = red, "!"
-			}
-			fmt.Printf("%sLegend: %s⡀⡄%s<%dms %s⡆%s<%dms %s⡇%s>=%dms %s%s%s%sfail %s(2x density)%s\n",
-				gray, green, reset, greenThreshold, yellow, reset, yellowThreshold, red, reset, yellowThreshold, failColor, bold, failGlyph, reset, gray, reset)
+			fmt.Printf("%sLegend: %s⡀⡄%s<%dms %s⡆%s<%dms %s⡇%s>=%dms %sfail %s(2x density)%s\n",
+				gray, green, reset, greenThreshold, yellow, reset, yellowThreshold, red, reset, yellowThreshold, failMark(), gray, reset)
 		} else {
 			fmt.Printf("%sLegend: %s▁▂▃%s<%dms %s▄▅%s<%dms %s▆▇█%s>=%dms %s%s!%sfail%s\n",
 				gray, green, reset, greenThreshold, yellow, reset, yellowThreshold, red, reset, yellowThreshold, red, bold, reset, reset)
@@ -612,14 +614,7 @@ func getBrailleChar(leftRTT, rightRTT time.Duration) string {
 	rightHeight := getBrailleHeight(rightRTT)
 
 	if leftHeight < 0 || rightHeight < 0 {
-		if brailleFail == failDots {
-			return purple + bold + "⣿" + reset
-		}
-		if leftHeight < 0 && rightHeight < 0 {
-			return red + bold + "!" + reset
-		}
-		leftHeight = max(leftHeight, 0)
-		rightHeight = max(rightHeight, 0)
+		return failMark()
 	}
 
 	// Build braille character

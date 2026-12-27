@@ -797,8 +797,8 @@ func TestGetBrailleChar_FailStyles(t *testing.T) {
 		{"dots-left-fail", failDots, fail, ok, purple + bold + "⣿" + reset},
 		{"dots-right-fail", failDots, slow, fail, purple + bold + "⣿" + reset},
 		{"bang-both-fail", failBang, fail, fail, red + bold + "!" + reset},
-		{"bang-left-fail-shows-right-only", failBang, fail, ok, green + "⢀" + reset},
-		{"bang-right-fail-shows-left-only", failBang, slow, fail, red + "⡇" + reset},
+		{"bang-left-fail", failBang, fail, ok, red + bold + "!" + reset},
+		{"bang-right-fail", failBang, slow, fail, red + bold + "!" + reset},
 		{"bang-no-fail-unchanged", failBang, ok, ok, green + "⣀" + reset},
 		{"dots-no-fail-unchanged", failDots, ok, ok, green + "⣀" + reset},
 	}
@@ -812,6 +812,13 @@ func TestGetBrailleChar_FailStyles(t *testing.T) {
 				})
 			})
 		})
+	}
+}
+
+// A slow request and a lost one must not look alike without any flag.
+func TestDefaultFailStyleIsRedBang(t *testing.T) {
+	if want := red + bold + "!" + reset; getBrailleHalf(-1) != want {
+		t.Errorf("default failure mark = %q; want %q", getBrailleHalf(-1), want)
 	}
 }
 
@@ -897,7 +904,7 @@ func TestFlushPending_EvenRunAndBlockModeUnchanged(t *testing.T) {
 
 var errTimeout = errors.New("timeout")
 
-// Gitea ac/hittyping#1: a stats line that reaches the last column wraps at
+// A stats line that reaches the last column wraps at
 // once in some terminals, and the single cursor-up that follows it then lands
 // one row too low on every update. Like the bar, it must stop one column short.
 func TestStatsLine_NeverFillsTheLastColumn(t *testing.T) {
