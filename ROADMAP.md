@@ -74,7 +74,7 @@ If hp evolves toward interactive features, consider migrating to [Bubble Tea](ht
 
 ## Completed
 
-### v0.9.0 - Red `!` in Braille Mode
+### v0.9.1 - Red `!` in Braille Mode
 
 - [x] Braille failures are a red `!` again by default, also when one request of a pair fails
 

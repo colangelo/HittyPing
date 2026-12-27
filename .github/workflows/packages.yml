@@ -15,7 +15,9 @@ on:
         required: true
         type: string
 
-permissions: read-all
+# No more than release.yml grants its caller job: asking for more stops the whole release before it starts
+permissions:
+  contents: read
 
 env:
   RELEASE_TAG: ${{ inputs.tag }}
