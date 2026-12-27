@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.9.1] - 2026-12-27
+
+### Fixed
+
+- The release workflow starts again. 0.9.0 was tagged but never built, so this is the first release with its changes: the red `!` in braille mode, the new README and the `golang.org/x/net` security update
+
 ## [0.9.0] - 2026-12-27
 
 ### Changed
