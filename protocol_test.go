@@ -247,10 +247,17 @@ func TestDowngrade_NotAfterASuccess(t *testing.T) {
 func TestTargetForms(t *testing.T) {
 	t.Parallel()
 	plain, _ := startTCP(t, "plain", nil)
-	tls, _ := startTCP(t, "tls", nil)
-	for _, args := range [][]string{{"-1", "http://" + plain}, {"-1", "https://" + plain}, {"http://" + tls}, {"https://" + tls}} {
+	tls, got := startTCP(t, "tls", nil)
+	for _, args := range [][]string{{"-1", "http://" + plain}, {"-1", "https://" + plain}, {"https://" + tls}} {
 		stdout, stderr, code := runHP(t, nil, append(args, "-k", "-c", "1")...)
 		wantSummary(t, stdout, stderr, code, "1 requests, 1 ok")
+	}
+
+	// http:// without -1 is not turned into HTTPS without a word.
+	before := got.conns.Load()
+	stdout, stderr, code := runHP(t, nil, "-k", "-c", "1", "http://"+tls)
+	if code != 1 || stdout != "" || stderr != "Error: for http:// use -1: hp -1 "+tls+"\n" || got.conns.Load() != before {
+		t.Errorf("http:// without -1: exit %d, stdout %q, stderr %q, %d connections", code, stdout, stderr, got.conns.Load()-before)
 	}
 
 	l, err := net.Listen("tcp", "[::1]:0")
@@ -259,7 +266,7 @@ func TestTargetForms(t *testing.T) {
 	}
 	go func() { _ = http.Serve(l, nil) }()
 	t.Cleanup(func() { _ = l.Close() })
-	stdout, stderr, code := runHP(t, nil, "-1", "-c", "1", l.Addr().String())
+	stdout, stderr, code = runHP(t, nil, "-1", "-c", "1", l.Addr().String())
 	wantSummary(t, stdout, stderr, code, "1 requests, 1 ok")
 	// Without a port hp adds the brackets.
 	stdout, _, code = runHP(t, nil, "-1", "-c", "1", "-t", "1s", "::1")

@@ -49,7 +49,10 @@ func (v *liveView) start(t *target) {
 	reserveStatsLine()
 }
 
-func (v *liveView) result(s *stats, _ result) { printDisplay(s) }
+func (v *liveView) result(s *stats, r result) {
+	addCell(s, r)
+	printDisplay(s)
+}
 
 func (v *liveView) downgraded(t *target) {
 	if v.o.showsHeader() {
@@ -78,7 +81,7 @@ func (v *liveView) finish(t *target, s *stats) {
 	printDisplay(s)
 	if !*v.o.silent {
 		fmt.Println() // from the bar to the stats line
-		printFinal(t.host, s)
+		printFinal(t.name(), s)
 	}
 	v.terminal.leave()
 }
@@ -114,6 +117,6 @@ func (v plainView) redraw(_ *stats) {}
 
 func (v plainView) finish(t *target, s *stats) {
 	if !*v.o.silent {
-		printFinal(t.host, s)
+		printFinal(t.name(), s)
 	}
 }

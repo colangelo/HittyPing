@@ -2,6 +2,22 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.13.0] - 2026-12-28
+
+### Added
+
+- The target can have a path and a query: `hp example.com/health`. The header, the summary and `--json` show them
+- `--json` has the HTTP `status` of each answer
+
+### Changed
+
+- `hp http://host` without `-1` is an error that says what to do. It used to send HTTPS without a word
+- A target that cannot be a URL, or that has a user name or a password, is refused before the first request
+
+### Fixed
+
+- A long run no longer keeps the whole bar in memory, only the current row. It took about 20 MB more for each week at one request per second
+
 ## [0.12.0] - 2026-12-28
 
 ### Added

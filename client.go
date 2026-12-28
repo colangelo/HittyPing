@@ -27,9 +27,9 @@ var protoNames = map[int]string{
 
 // lowerWorkingProto probes each protocol below current, down to minProto,
 // and returns the first one that answers, or current when none does.
-func lowerWorkingProto(host string, current, minProto int, timeout time.Duration, insecure bool) int {
+func lowerWorkingProto(name string, current, minProto int, timeout time.Duration, insecure bool) int {
 	for p := current - 1; p >= minProto; p-- {
-		if _, err := measureRTT(createClient(p, timeout, insecure), getURLForProto(host, p), p); err == nil {
+		if _, _, err := measureRTT(createClient(p, timeout, insecure), getURLForProto(name, p), p); err == nil {
 			return p
 		}
 	}
@@ -37,11 +37,11 @@ func lowerWorkingProto(host string, current, minProto int, timeout time.Duration
 }
 
 // measureRTT sends one request. An error is always a *failure.
-func measureRTT(client *http.Client, url string, protoLevel int) (time.Duration, error) {
+func measureRTT(client *http.Client, url string, protoLevel int) (rtt time.Duration, status int, err error) {
 	var steps steps
 	req, err := http.NewRequestWithContext(steps.trace(), "HEAD", url, nil)
 	if err != nil {
-		return 0, &failure{failOther, err}
+		return 0, 0, &failure{failOther, err}
 	}
 
 	start := time.Now()
@@ -49,16 +49,16 @@ func measureRTT(client *http.Client, url string, protoLevel int) (time.Duration,
 	elapsed := time.Since(start)
 
 	if err != nil {
-		return 0, steps.failure(err)
+		return 0, 0, steps.failure(err)
 	}
 	_ = resp.Body.Close()
 
 	// Check HTTP/2 requirement
 	if protoLevel == protoHTTP2 && resp.Proto != "HTTP/2.0" {
-		return 0, &failure{failProtocol, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)}
+		return 0, 0, &failure{failProtocol, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)}
 	}
 
-	return elapsed, nil
+	return elapsed, resp.StatusCode, nil
 }
 
 // hostname strips the port and IPv6 brackets from a target, leaving the
@@ -95,9 +95,9 @@ func createClient(protoLevel int, timeout time.Duration, insecure bool) *http.Cl
 	}
 }
 
-func getURLForProto(host string, protoLevel int) string {
+func getURLForProto(name string, protoLevel int) string {
 	if protoLevel == protoHTTP1 {
-		return "http://" + host
+		return "http://" + name
 	}
-	return "https://" + host
+	return "https://" + name
 }

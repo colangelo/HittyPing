@@ -88,8 +88,8 @@ func (m *monitor) prepare() func() result {
 		if t, ok := c.Transport.(io.Closer); ok {
 			defer func() { _ = t.Close() }()
 		}
-		rtt, err := measureRTT(c, u, p)
-		return result{sentAt: sentAt, proto: p, rtt: rtt, err: err}
+		rtt, status, err := measureRTT(c, u, p)
+		return result{sentAt: sentAt, proto: p, rtt: rtt, status: status, err: err}
 	}
 }
 
@@ -115,7 +115,7 @@ func (m *monitor) handle(r result) (stop bool) {
 func (m *monitor) downgrade() (stop bool) {
 	from := m.target.proto
 	p, stop := await(m.signals, func() int {
-		return lowerWorkingProto(m.target.host, from, m.o.minProto(), *m.o.timeout, *m.o.insecure)
+		return lowerWorkingProto(m.target.name(), from, m.o.minProto(), *m.o.timeout, *m.o.insecure)
 	})
 	if stop || p == from {
 		return stop
