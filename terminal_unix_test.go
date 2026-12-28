@@ -271,11 +271,11 @@ func TestTerminal_Resize(t *testing.T) {
 	const total = 100
 	for _, tc := range []struct {
 		from, to int
-		fault    string // the issue of a known fault in terminals that wrap at once
 	}{
-		{20, 40, ""},
-		{60, 40, ""},    // the bar has not reached column 40
-		{40, 20, "#26"}, // it is past column 20
+		{20, 40},
+		{60, 40}, // the bar has not reached column 40
+		{40, 20}, // it is past column 20
+		{40, 31}, // the next cell would be in the last column
 	} {
 		t.Run(fmt.Sprintf("%d to %d", tc.from, tc.to), func(t *testing.T) {
 			t.Parallel()
@@ -295,24 +295,15 @@ func TestTerminal_Resize(t *testing.T) {
 				e.onStats = func() { n++ }
 				e.write(out[:cut])
 				e.resize(tc.to)
-				wrong := ""
 				before := n
 				e.onStats = func() {
 					n = min(n+1, total)
 					want := strings.Join(resizedLines(tc.from, tc.to, before, n), "\n")
-					if got := e.text(); got != want && wrong == "" {
-						wrong = fmt.Sprintf("after request %d (resize after %d), wraps at once %v:\n%s\nwant:\n%s", n, before, wrapsAtOnce, got, want)
+					if got := e.text(); got != want && !t.Failed() {
+						t.Errorf("after request %d (resize after %d), wraps at once %v:\n%s\nwant:\n%s", n, before, wrapsAtOnce, got, want)
 					}
 				}
 				e.write(out[cut:])
-				// The fault needs a bar that is past the new width. It may be on
-				// a new row when hp has drawn more than the first results.
-				switch known := tc.fault != "" && wrapsAtOnce && before%(tc.from-1) >= tc.to; {
-				case !known && wrong != "":
-					t.Error(wrong)
-				case known && wrong == "":
-					t.Errorf("%s is fixed: take the mark off this case", tc.fault)
-				}
 				if n != total || len(e.unknown) > 0 {
 					t.Errorf("%d results drawn; want %d. Unknown: %q", n, total, e.unknown)
 				}
@@ -330,6 +321,9 @@ func resizedLines(from, to, before, n int) []string {
 	for i := range n {
 		if i == before {
 			width = to
+			if col >= width-1 { // no room for the next cell
+				rows, col = append(rows, 0), 0
+			}
 		}
 		col++
 		rows[len(rows)-1] = col

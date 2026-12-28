@@ -17,8 +17,11 @@ type view interface {
 }
 
 // newView returns the live bar for a terminal, and plain lines for a pipe or a
-// file. It switches the colors off where they do not belong.
+// file. It switches the colors off where they do not belong. --json wins over both.
 func (o *options) newView() view {
+	if *o.json {
+		return newJSONView(o)
+	}
 	onTerminal := stdoutIsTerminal()
 	if !onTerminal || os.Getenv("NO_COLOR") != "" {
 		noColors()

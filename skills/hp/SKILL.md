@@ -37,6 +37,7 @@ hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
   2026-12-28 10:02:24  lost
   ```
 
+- For a script, or for the kind of failure (`timeout`, `dns`, `tls`…), use `--json`: see JSON for scripts below.
 - On a terminal hp draws the bar. `NO_COLOR=1` draws it without colors; a lost request is then always a `!`.
 
 ## Read the result
@@ -58,6 +59,46 @@ timeline:
 - A failure is any error: timeout, refused connection, TLS error, or `-2` without HTTP/2 negotiated.
 
 The live stats line reads `failed/total (loss%) lost; min/avg/max ms; last: N ms`.
+
+## JSON for scripts
+
+`--json` writes JSON Lines: one object per request, in the order of sending, and a last one with the summary. It does so
+on a terminal too. Field names and values below stay as they are; new fields and new values of `error` may come.
+
+```console
+$ hp --json -c 3 example.com
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:24.120+01:00","protocol":"HTTPS","ms":24.02}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:25.120+01:00","protocol":"HTTPS","error":"timeout","message":"context deadline exceeded"}
+{"type":"summary","target":"example.com","requests":3,"ok":2,"failed":1,"loss_percent":33.33,"min_ms":21.437,"avg_ms":22.729,"max_ms":24.02,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":2},{"state":"down","start":"2026-12-28T10:02:25.120+01:00","requests":1}]}
+```
+
+| Field | In | Meaning |
+|---|---|---|
+| `type` | both | `request` or `summary` |
+| `target` | both | the host, with its port if one was given |
+| `time` | request | when it was sent |
+| `protocol` | request | `HTTPS`, `HTTP/1.1` (`-1`), `HTTP/2` (`-2`) or `HTTP/3` (`-3`); changes after a downgrade |
+| `ms` | request | how long the answer took; only when it was answered |
+| `error` | request | the kind of failure, see below; only when it was lost |
+| `message` | request | the error in words, for people: the text may change; only when it was lost |
+| `requests`, `ok`, `failed` | summary | counts |
+| `loss_percent` | summary | 0 to 100, with up to two decimals |
+| `min_ms`, `avg_ms`, `max_ms` | summary | of the answered requests; missing when there are none |
+| `periods` | summary | the UP/DOWN timeline, complete: `state` (`up` or `down`), `start` (when its first request was sent), `requests` |
+
+| `error` | Meaning |
+|---|---|
+| `dns` | the name did not resolve |
+| `refused` | the host, or the proxy, refused the connection. With `-3` a closed port is mostly a `timeout` |
+| `timeout` | no answer within `--timeout`, at whatever step |
+| `tls` | the TLS handshake failed, for example a certificate that is not trusted (`-k` accepts it) |
+| `protocol` | connected, but no valid answer in the wanted protocol: closed connection, broken answer, no HTTP/2 with `-2` |
+| `other` | anything else, for example no route to the host |
+
+- The summary comes also after Ctrl+C (SIGINT). `-Q` leaves it out. A run killed another way has none.
+- Wrong use, and a name that does not resolve at the start, give no JSON: one line on stderr and exit 1.
+- The flags of the bar change nothing here.
 
 ## The bar
 
@@ -101,6 +142,7 @@ Only on a terminal.
 | `--noheader` | | hide the header line |
 | `-q`, `--quiet` | | hide header and legend |
 | `-Q`, `--silent` | | also hide the exit summary |
+| `--json` | | JSON Lines: one object per request, then the summary |
 | `-v`, `--version` | | print the version |
 | `--skill` | | print this guide |
 

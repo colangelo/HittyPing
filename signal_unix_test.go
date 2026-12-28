@@ -35,7 +35,7 @@ type firstResult struct {
 
 func (w *firstResult) Write(p []byte) (int, error) {
 	n, err := w.buf.Write(p)
-	if !w.seen && bytes.Contains(w.buf.Bytes(), []byte("lost")) {
+	if !w.seen && (bytes.Contains(w.buf.Bytes(), []byte("lost")) || bytes.Contains(w.buf.Bytes(), []byte(`"error"`))) {
 		w.seen = true
 		close(w.drawn)
 	}
@@ -235,4 +235,32 @@ func TestSignals_Plain(t *testing.T) {
 		t.Errorf("exit %d, stderr %q", code, stderr)
 	}
 	checkGolden(t, "plain-signals", masked(stdout))
+}
+
+// Ctrl+C at any moment, and a stop in the middle: whole lines, the summary last.
+func TestSignals_JSON(t *testing.T) {
+	for i := range 10 {
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			t.Parallel()
+			hp := &runningHP{cmd: hpCommand(nil, "--json", "-1", "-i", "10ms", closedPort(t)), ended: func() {}}
+			hp.cmd.Stdout, hp.cmd.Stderr = &hp.out, &hp.errOut
+			hp.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+			hp.out.drawn = make(chan struct{})
+			hp.start(t)
+			time.Sleep(time.Duration(i) * 7 * time.Millisecond)
+			if i%2 == 1 {
+				_ = hp.cmd.Process.Signal(syscall.SIGTSTP)
+				time.Sleep(50 * time.Millisecond)
+				_ = hp.cmd.Process.Signal(syscall.SIGCONT)
+			}
+			_ = hp.cmd.Process.Signal(os.Interrupt)
+			stdout, stderr, code := hp.wait()
+			if code != 0 {
+				t.Fatalf("exit %d, stderr:\n%s", code, stderr)
+			}
+			if requests, _ := readJSON(t, stdout); len(requests) == 0 {
+				t.Error("no request lines")
+			}
+		})
+	}
 }
