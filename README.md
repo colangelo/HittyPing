@@ -154,6 +154,12 @@ $ hp --json -c 1 cloudflare.com
 
 A lost request has `error` in place of `ms`: `timeout`, `refused`, `dns`, `tls`, `protocol` or `other`. All fields are in the [agent skill](skills/hp/SKILL.md), which `hp --skill` prints.
 
+hp exits with 0 when a run ends, whatever was lost. With `--max-loss` it exits with 3 when more than that percentage was lost:
+
+```bash
+hp -c 5 --max-loss 20 example.com && ./deploy.sh   # goes on when at most 1 of 5 was lost
+```
+
 On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without colors.
 
 ## Flags
@@ -180,6 +186,7 @@ On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without co
 | `-d` | `--downgrade` | | false | Auto-downgrade on 3 failures (secure only) |
 | `-D` | `--downgrade-insecure` | | false | Auto-downgrade including plain HTTP |
 | | `--json` | | false | Write JSON Lines: one object per request, then the summary |
+| | `--max-loss` | | 100 | Exit with 3 when more than this percentage of the requests was lost |
 | `-v` | `--version` | | | Show version |
 | | `--skill` | | | Print the agent skill (how an AI agent should run and read hp) |
 | `-h` | `--help` | | | Show help |

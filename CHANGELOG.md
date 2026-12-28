@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.12.0] - 2026-12-28
+
+### Added
+
+- `--max-loss N` ends hp with exit code 3 when more than N percent of the requests was lost, for scripts. Without it nothing changes
+
 ## [0.11.0] - 2026-12-28
 
 ### Added

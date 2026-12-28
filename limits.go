@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"time"
@@ -21,6 +22,8 @@ func (o *options) checkNumbers() error {
 		return fmt.Errorf("-j/--jitter must be 0 or more, got %v", *o.jitter)
 	case *o.timeout <= 0:
 		return fmt.Errorf("-t/--timeout must be more than 0, got %v", *o.timeout)
+	case *o.maxLoss < 0, *o.maxLoss > 100, math.IsNaN(*o.maxLoss):
+		return fmt.Errorf("--max-loss must be a percentage from 0 to 100, got %v", *o.maxLoss)
 	}
 	return nil
 }

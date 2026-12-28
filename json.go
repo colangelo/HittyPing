@@ -71,10 +71,7 @@ func (v *jsonView) finish(_ *target, s *stats) {
 	if *v.o.silent {
 		return
 	}
-	line := jsonSummary{Type: "summary", Target: v.host, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, Periods: []jsonPeriod{}}
-	if line.Requests > 0 {
-		line.LossPercent = rounded(float64(s.failures)*100/float64(line.Requests), 2)
-	}
+	line := jsonSummary{Type: "summary", Target: v.host, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, LossPercent: rounded(s.lossPercent(), 2), Periods: []jsonPeriod{}}
 	if s.count > 0 {
 		line.MinMS, line.AvgMS, line.MaxMS = jsonMS(s.min), jsonMS(s.total/time.Duration(s.count)), jsonMS(s.max)
 	}

@@ -25,6 +25,16 @@ type stats struct {
 	currentPeriod *period       // active period (nil until first request)
 }
 
+// lossPercent is 0 when there are no results. The one rounding is that of the
+// division, so 7 of 1000 is exactly what "0.7" is as a flag.
+func (s *stats) lossPercent() float64 {
+	total := s.count + s.failures
+	if total == 0 {
+		return 0
+	}
+	return float64(s.failures*100) / float64(total)
+}
+
 // recordPeriod counts a request into the UP/DOWN timeline. at is when the
 // request was sent, so a period starts when its first request went out.
 func recordPeriod(s *stats, up bool, at time.Time) {
