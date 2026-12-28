@@ -20,10 +20,12 @@ hp -c 10 -q cloudflare.com           # 10 requests, then the exit summary
 hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
 ```
 
-- The argument is a host, an IP or `host:port`; IPv6 is bracketed for you. No argument means `1.1.1.1`. A leading
+- The argument is a host, an IP or `host:port`; IPv6 is bracketed for you. No argument means `1.1.1.1`. More than one
+  target is an error (exit 1): run one hp per host. A leading
   `https://` or `http://` is stripped and the scheme comes from the flags, so `hp http://x` still uses HTTPS: pass `-1`
   for plain HTTP. A path (`example.com/health`) is not supported: hp reads it as part of the host name and exits 1.
-- Exit code: `0` when the run ends (also at 100% loss), `1` for a bad flag or a host that does not resolve.
+- Exit code: `0` when the run ends (also at 100% loss), `1` for a value hp refuses or a host that does not resolve,
+  `2` for a flag it cannot parse (`-c ten`, an unknown flag).
 - Output always carries ANSI colors and cursor movement, even through a pipe. Read the **exit summary** (the
   plain-text block after `--- <host> hp statistics ---`); the live bar is redrawn in place and is noise in a capture.
   `-Q` hides that summary too, so never use `-Q` when you need the result.
@@ -70,9 +72,9 @@ The live stats line reads `failed/total (loss%) lost; min/avg/max ms; last: N ms
 | Flag | Default | Meaning |
 |---|---|---|
 | `-c`, `--count` | 0 | requests to send, 0 = until Ctrl+C |
-| `-i`, `--interval` | 1s | time from one request's start to the next |
+| `-i`, `--interval` | 1s | time from one request's start to the next, at least 10ms |
 | `-j`, `--jitter` | 0 | add a random 0..N to each interval |
-| `-t`, `--timeout` | 5s | per-request timeout |
+| `-t`, `--timeout` | 5s | per-request timeout, more than 0 |
 | `-1`, `--http` | | plain HTTP/1.1 (`http://`) |
 | `-2`, `--http2` | | require HTTP/2; a response on another protocol counts as a failure |
 | `-3`, `--http3` | | HTTP/3 over QUIC (UDP 443) |
@@ -92,9 +94,15 @@ The live stats line reads `failed/total (loss%) lost; min/avg/max ms; last: N ms
 | `--skill` | | print this guide |
 
 `-1`, `-2` and `-3` exclude each other. A flag beats its env var; a threshold flag of 0 is ignored.
+Negative numbers, `-i` under 10ms, `-t 0` and an `HP_*` threshold that is not a whole number are refused with one line
+on stderr, before the first request.
 
 ## Proxies
 
-`HTTPS_PROXY`, `HTTP_PROXY` and `ALL_PROXY` are honored, SOCKS5 included
-(`HTTPS_PROXY=socks5://host:1080 hp -c 5 example.com`). With a proxy set, hp skips its local DNS check and the header
-shows no resolved IP. HTTP/3 does not go through the proxy.
+`HTTPS_PROXY`, or `HTTP_PROXY` with `-1`, names the proxy, HTTP or SOCKS5
+(`HTTPS_PROXY=socks5://host:1080 hp -c 5 example.com`). `ALL_PROXY` counts when the variable of the scheme is not set.
+Lower case names work too. A host in `NO_PROXY`, `localhost` and loopback addresses are reached directly.
+
+- Through a proxy hp skips its local DNS check, and the header shows no resolved IP.
+- HTTP/3 cannot go through a proxy: `-3` with a proxy for the host is refused (exit 1). Use `-2`, or put the host in
+  `NO_PROXY` to connect directly.

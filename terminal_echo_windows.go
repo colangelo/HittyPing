@@ -2,11 +2,19 @@
 
 package main
 
+import "os"
+
 // disableInputProcessing is a no-op on Windows; the console does not
 // process input control characters in the same way Unix terminals do.
 func disableInputProcessing() func() {
 	return func() {}
 }
 
-// handleSuspendResume is a no-op on Windows (no SIGTSTP/SIGCONT).
-func handleSuspendResume(cleanup, setup, redraw func()) {}
+// jobControlSignals is empty on Windows (no Ctrl-Z, no fg).
+var jobControlSignals []os.Signal
+
+func isSuspend(os.Signal) bool { return false }
+
+func canSuspend() bool { return false }
+
+func suspend(<-chan os.Signal) (interrupted bool) { return false }

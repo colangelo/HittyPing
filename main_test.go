@@ -2,80 +2,9 @@ package main
 
 import (
 	"errors"
-	"os"
 	"testing"
 	"time"
 )
-
-// =============================================================================
-// Test 1.2.x: getEnvInt function tests
-// =============================================================================
-
-func TestGetEnvInt_ReturnsDefaultWhenEnvVarNotSet(t *testing.T) {
-	// Ensure the env var is not set
-	os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != 42 {
-		t.Errorf("getEnvInt() = %d; want 42", result)
-	}
-}
-
-func TestGetEnvInt_ReturnsParsedValueWhenEnvVarIsValidInteger(t *testing.T) {
-	os.Setenv("TEST_HP_VAR", "100")
-	defer os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != 100 {
-		t.Errorf("getEnvInt() = %d; want 100", result)
-	}
-}
-
-func TestGetEnvInt_ReturnsDefaultWhenEnvVarIsInvalid(t *testing.T) {
-	os.Setenv("TEST_HP_VAR", "not-a-number")
-	defer os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != 42 {
-		t.Errorf("getEnvInt() = %d; want 42 (default)", result)
-	}
-}
-
-func TestGetEnvInt_ReturnsDefaultWhenEnvVarIsEmpty(t *testing.T) {
-	os.Setenv("TEST_HP_VAR", "")
-	defer os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != 42 {
-		t.Errorf("getEnvInt() = %d; want 42 (default)", result)
-	}
-}
-
-func TestGetEnvInt_HandlesNegativeValues(t *testing.T) {
-	os.Setenv("TEST_HP_VAR", "-50")
-	defer os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != -50 {
-		t.Errorf("getEnvInt() = %d; want -50", result)
-	}
-}
-
-func TestGetEnvInt_HandlesZero(t *testing.T) {
-	os.Setenv("TEST_HP_VAR", "0")
-	defer os.Unsetenv("TEST_HP_VAR")
-
-	result := getEnvInt("TEST_HP_VAR", 42)
-
-	if result != 0 {
-		t.Errorf("getEnvInt() = %d; want 0", result)
-	}
-}
 
 // =============================================================================
 // Test 1.3.x: getURLForProto function tests
@@ -731,45 +660,6 @@ func TestRecordPeriod(t *testing.T) {
 			t.Errorf("periods = %d; want 0", len(s.periods))
 		}
 	})
-}
-
-func TestGetEnvInt_TableDriven(t *testing.T) {
-	tests := []struct {
-		name     string
-		envValue string
-		setEnv   bool
-		def      int64
-		expected int64
-	}{
-		{"not-set", "", false, 42, 42},
-		{"empty-string", "", true, 42, 42},
-		{"valid-positive", "100", true, 42, 100},
-		{"valid-zero", "0", true, 42, 0},
-		{"valid-negative", "-50", true, 42, -50},
-		{"invalid-text", "abc", true, 42, 42},
-		{"invalid-float", "3.14", true, 42, 42},
-		{"invalid-mixed", "123abc", true, 42, 42},
-		{"large-number", "9999999999", true, 42, 9999999999},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			envKey := "TEST_HP_VAR_" + tc.name
-
-			if tc.setEnv {
-				os.Setenv(envKey, tc.envValue)
-				defer os.Unsetenv(envKey)
-			} else {
-				os.Unsetenv(envKey)
-			}
-
-			result := getEnvInt(envKey, tc.def)
-			if result != tc.expected {
-				t.Errorf("getEnvInt(%q=%q, %d) = %d; want %d",
-					envKey, tc.envValue, tc.def, result, tc.expected)
-			}
-		})
-	}
 }
 
 // =============================================================================

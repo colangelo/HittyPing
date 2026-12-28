@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"os"
 	"testing"
 	"time"
 )
@@ -56,7 +57,8 @@ func TestRunFixedRate_OutageKeepsTheTimeScale(t *testing.T) {
 				return result{sentAt: sentAt, err: errors.New("timeout")}
 			}
 		},
-		func(r result) { got = append(got, r) },
+		func(r result) bool { got = append(got, r); return false },
+		signals{},
 	)
 	elapsed := time.Since(start)
 
@@ -94,7 +96,8 @@ func TestRunFixedRate_SlowRequestKeepsItsSlot(t *testing.T) {
 				return result{rtt: time.Duration(i)}
 			}
 		},
-		func(r result) { order = append(order, int(r.rtt)) },
+		func(r result) bool { order = append(order, int(r.rtt)); return false },
+		signals{},
 	)
 	if len(order) != 3 || order[0] != 0 || order[1] != 1 || order[2] != 2 {
 		t.Errorf("handled order %v; want [0 1 2]", order)
@@ -110,5 +113,20 @@ func TestRecordResult_PeriodStartsAtSendTime(t *testing.T) {
 	}
 	if s.failures != 1 || len(s.blocks) != 1 {
 		t.Errorf("failures=%d blocks=%d; want 1 and 1", s.failures, len(s.blocks))
+	}
+}
+
+// Ctrl+C during a downgrade probe must not wait for the probe's timeouts.
+func TestAwait_SignalStopsBeforeSlowWork(t *testing.T) {
+	ch := make(chan os.Signal, 1)
+	ch <- os.Interrupt
+	block := make(chan struct{})
+	defer close(block)
+	sig := signals{ch: ch, on: func(os.Signal) bool { return true }}
+	if _, stop := await(sig, func() int { <-block; return 1 }); !stop {
+		t.Error("await returned without stop; want the signal to end it")
+	}
+	if v, stop := await(signals{}, func() int { return 7 }); v != 7 || stop {
+		t.Errorf("await without a signal = %d, %v; want 7, false", v, stop)
 	}
 }
