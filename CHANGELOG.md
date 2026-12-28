@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.9.2] - 2026-12-28
+
+### Added
+
+- An icon: a header in the README, for light and dark
+
 ## [0.9.1] - 2026-12-27
 
 ### Fixed

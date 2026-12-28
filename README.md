@@ -1,4 +1,9 @@
-# hp (HittyPing)
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="img/header-dark.svg">
+    <img src="img/header-light.svg" height="96" alt="hp (HittyPing)">
+  </picture>
+</h1>
 
 <p align="center">
   <a href="https://github.com/colangelo/HittyPing/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/colangelo/HittyPing/ci.yml?branch=main" alt="CI"></a>
