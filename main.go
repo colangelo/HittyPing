@@ -9,21 +9,16 @@ import (
 	"math/rand"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	flag "github.com/spf13/pflag"
 )
 
-// displayMu serializes terminal output so the suspend handler can
-// cleanly pause rendering before the process is actually stopped.
-var displayMu sync.Mutex
-
-const version = "0.9.2"
+const version = "0.9.3"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
@@ -105,16 +100,6 @@ func parseFailStyle(name string) (failStyle, error) {
 		return fs, nil
 	}
 	return 0, fmt.Errorf("invalid fail style %q (want dots or bang)", name)
-}
-
-// getEnvInt returns the env var value as int64, or the default if not set/invalid
-func getEnvInt(key string, def int64) int64 {
-	if v := os.Getenv(key); v != "" {
-		if i, err := strconv.ParseInt(v, 10, 64); err == nil {
-			return i
-		}
-	}
-	return def
 }
 
 type period struct {
@@ -204,14 +189,14 @@ func getBrailleHalf(rtt time.Duration) string {
 }
 
 // lowerWorkingProto probes each protocol below current, down to minProto,
-// and returns the first one that answers.
-func lowerWorkingProto(host string, current, minProto int, timeout time.Duration, insecure bool) (int, bool) {
+// and returns the first one that answers, or current when none does.
+func lowerWorkingProto(host string, current, minProto int, timeout time.Duration, insecure bool) int {
 	for p := current - 1; p >= minProto; p-- {
 		if _, err := measureRTT(createClient(p, timeout, insecure), getURLForProto(host, p), p); err == nil {
-			return p, true
+			return p
 		}
 	}
-	return current, false
+	return current
 }
 
 func closePeriods(s *stats) {
@@ -275,18 +260,11 @@ func main() {
 		os.Exit(0)
 	}
 
-	// Apply thresholds: env vars first, flags override
-	minLatency = getEnvInt("HP_MIN", minLatency)
-	greenThreshold = getEnvInt("HP_GREEN", greenThreshold)
-	yellowThreshold = getEnvInt("HP_YELLOW", yellowThreshold)
-	if *o.minFlag > 0 {
-		minLatency = *o.minFlag
-	}
-	if *o.greenFlag > 0 {
-		greenThreshold = *o.greenFlag
-	}
-	if *o.yellowFlag > 0 {
-		yellowThreshold = *o.yellowFlag
+	for _, check := range []func() error{o.checkNumbers, o.setThresholds} {
+		if err := check(); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
 	}
 
 	styleName := os.Getenv("HP_FAIL_STYLE")
@@ -300,6 +278,11 @@ func main() {
 			os.Exit(1)
 		}
 		brailleFail = fs
+	}
+
+	if flag.NArg() > 1 {
+		fmt.Fprintf(os.Stderr, "Error: hp watches one target at a time, got %d: %s\n", flag.NArg(), strings.Join(flag.Args(), " "))
+		os.Exit(1)
 	}
 
 	// Extract host (without scheme) for building URLs dynamically
@@ -318,60 +301,6 @@ func main() {
 	}
 
 	displayURL := host
-
-	// Resolve hostname to IP for display (and validate it exists).
-	// Skipped when a proxy is configured: the proxy resolves the host
-	// (e.g. socks5h), so the local resolver may legitimately fail.
-	resolvedIP := ""
-	hostForLookup := hostname(displayURL)
-	if ip := net.ParseIP(hostForLookup); ip == nil && !proxyConfigured() {
-		ips, err := net.LookupHost(hostForLookup)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: cannot resolve %s: %v\n", hostForLookup, err)
-			os.Exit(1)
-		}
-		if len(ips) > 0 {
-			resolvedIP = ips[0]
-		}
-	}
-
-	s := &stats{min: time.Hour, braille: *o.useBraille}
-
-	// Disable terminal input processing to prevent keypresses from corrupting
-	// the display (echo, VDISCARD, VREPRINT, etc.).
-	restoreInput := disableInputProcessing()
-	fmt.Print(steadyCur)
-	cleanup := func() {
-		fmt.Print(defaultCur)
-		restoreInput()
-	}
-	setup := func() {
-		restoreInput = disableInputProcessing()
-		fmt.Print(steadyCur)
-	}
-
-	// Handle Ctrl-Z (suspend) and fg (resume)
-	redraw := func() {
-		fmt.Println() // reserve stats line
-		fmt.Print(up) // move back to bar line
-		redrawDisplay(s)
-	}
-	handleSuspendResume(cleanup, setup, redraw)
-
-	// Handle Ctrl+C
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, os.Interrupt)
-	go func() {
-		<-sigCh
-		flushPending(s)
-		printDisplay(s)
-		closePeriods(s)
-		if !*o.silent {
-			printFinal(displayURL, s)
-		}
-		cleanup()
-		os.Exit(0)
-	}()
 
 	// Validate protocol flags (mutually exclusive)
 	protoCount := 0
@@ -399,6 +328,70 @@ func main() {
 		currentProto = protoHTTP3
 	}
 
+	// QUIC does not go through these proxies. Refuse, as going around a proxy
+	// without a word is what somebody who set one does not want.
+	proxied := viaProxy(getURLForProto(host, currentProto))
+	if proxied && currentProto == protoHTTP3 {
+		fmt.Fprintf(os.Stderr, "Error: HTTP/3 cannot go through a proxy, and one is set for %s: use -2, or add the host to NO_PROXY to connect directly\n", hostname(host))
+		os.Exit(1)
+	}
+
+	// Resolve hostname to IP for display (and validate it exists).
+	// Skipped when the requests go through a proxy: the proxy resolves the
+	// host (e.g. socks5h), so the local resolver may legitimately fail.
+	resolvedIP := ""
+	hostForLookup := hostname(displayURL)
+	if ip := net.ParseIP(hostForLookup); ip == nil && !proxied {
+		ips, err := net.LookupHost(hostForLookup)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: cannot resolve %s: %v\n", hostForLookup, err)
+			os.Exit(1)
+		}
+		if len(ips) > 0 {
+			resolvedIP = ips[0]
+		}
+	}
+
+	s := &stats{min: time.Hour, braille: *o.useBraille}
+
+	// Disable terminal input processing to prevent keypresses from corrupting
+	// the display (echo, VDISCARD, VREPRINT, etc.).
+	restoreInput := disableInputProcessing()
+	fmt.Print(steadyCur)
+	cleanup := func() {
+		fmt.Print(defaultCur)
+		restoreInput()
+	}
+	setup := func() {
+		restoreInput = disableInputProcessing()
+		fmt.Print(steadyCur)
+	}
+
+	// Signals are events of the request loop. Ctrl+C ends the run, and the
+	// summary follows as after the last request.
+	sigCh := make(chan os.Signal, 8)
+	signal.Notify(sigCh, append(jobControlSignals, os.Interrupt)...)
+	sig := signals{ch: sigCh, on: func(sg os.Signal) (stop bool) {
+		if sg == os.Interrupt {
+			return true
+		}
+		if isSuspend(sg) {
+			if !canSuspend() {
+				return false
+			}
+			fmt.Println() // the shell writes below the bar
+			cleanup()
+			stop = suspend(sigCh)
+			setup()
+		}
+		// Resumed, also after a SIGSTOP from outside.
+		fmt.Print(col0 + clearLn)
+		fmt.Println() // reserve stats line
+		fmt.Print(up) // move back to bar line
+		redrawDisplay(s)
+		return stop
+	}}
+
 	// Determine minimum protocol level for downgrade
 	minProto := protoHTTPS // secure only by default
 	if *o.downgradeInsecure {
@@ -410,7 +403,8 @@ func main() {
 	printHeader := func() {
 		// Move to beginning of line and clear
 		fmt.Print(col0 + clearLn)
-		if resolvedIP != "" {
+		// A downgrade to plain HTTP can change the proxy: no IP of ours then.
+		if resolvedIP != "" && !viaProxy(getURLForProto(host, currentProto)) {
 			fmt.Printf("%sHittyPing (v%s) %s%s%s [%s%s%s] (%s)%s\n", gray, version, reset+bold, displayURL, reset+gray, reset, resolvedIP, gray, protoNames[currentProto], reset)
 		} else {
 			fmt.Printf("%sHittyPing (v%s) %s%s %s(%s)%s\n", gray, version, reset+bold, displayURL, reset+gray, protoNames[currentProto], reset)
@@ -446,6 +440,11 @@ func main() {
 	// protocol under requests already in flight.
 	prepare := func() func() result {
 		c, u, p, sentAt := client, url, currentProto, time.Now()
+		if p == protoHTTP2 {
+			// A shared HTTP/2 transport gives a waiting request the connection
+			// that an earlier one just set up, so its time would be near 0.
+			c = createClient(p, *o.timeout, *o.insecure)
+		}
 		return func() result {
 			rtt, err := measureRTT(c, u, p)
 			return result{sentAt: sentAt, proto: p, rtt: rtt, err: err}
@@ -453,7 +452,7 @@ func main() {
 	}
 
 	consecutiveFailures := 0
-	handle := func(r result) {
+	handle := func(r result) (stop bool) {
 		recordResult(s, r)
 		printDisplay(s)
 		switch {
@@ -465,11 +464,14 @@ func main() {
 
 		// Downgrade only at startup, before the first success
 		if !canDowngrade || consecutiveFailures < 3 || currentProto <= minProto || s.count > 0 {
-			return
+			return false
 		}
-		p, ok := lowerWorkingProto(host, currentProto, minProto, *o.timeout, *o.insecure)
-		if !ok {
-			return
+		from := currentProto
+		p, stop := await(sig, func() int {
+			return lowerWorkingProto(host, from, minProto, *o.timeout, *o.insecure)
+		})
+		if stop || p == from {
+			return stop
 		}
 		currentProto = p
 		url = getURLForProto(host, p)
@@ -481,9 +483,10 @@ func main() {
 			fmt.Println() // Reserve stats line
 			fmt.Print(up) // Move back to bar line
 		}
+		return false
 	}
 
-	runFixedRate(*o.count, gap, prepare, handle)
+	runFixedRate(*o.count, gap, prepare, handle, sig)
 	flushPending(s)
 	printDisplay(s)
 	closePeriods(s)
@@ -525,24 +528,14 @@ func hostname(target string) string {
 	return strings.TrimPrefix(strings.TrimSuffix(target, "]"), "[")
 }
 
-// proxyConfigured reports whether any HTTP/HTTPS proxy env var is set.
-// Mirrors the variables consulted by http.ProxyFromEnvironment.
-func proxyConfigured() bool {
-	for _, k := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"} {
-		if os.Getenv(k) != "" {
-			return true
-		}
-	}
-	return false
-}
-
 func createClient(protoLevel int, timeout time.Duration, insecure bool) *http.Client {
 	if protoLevel == protoHTTP3 {
 		return newHTTP3Client(timeout, insecure)
 	}
 
+	proxy := proxyFunc()
 	transport := &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
+		Proxy: func(r *http.Request) (*url.URL, error) { return proxy(r.URL) },
 		TLSClientConfig: &tls.Config{
 			InsecureSkipVerify: insecure,
 		},
@@ -721,9 +714,6 @@ func truncateToWidth(s string, w int) string {
 }
 
 func printDisplay(s *stats) {
-	displayMu.Lock()
-	defer displayMu.Unlock()
-
 	width := getTermWidth()
 
 	// Print new blocks since last print (incremental)
@@ -744,7 +734,6 @@ func printDisplay(s *stats) {
 }
 
 // redrawDisplay reprints the visible bar tail and stats from scratch.
-// Caller must hold displayMu.
 func redrawDisplay(s *stats) {
 	width := getTermWidth()
 

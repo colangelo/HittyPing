@@ -98,6 +98,9 @@ HTTPS_PROXY=socks5://host:1080 hp site  # Via SOCKS5 proxy
 HTTP_PROXY=http://proxy:8080 hp -1 site # Via HTTP proxy
 ```
 
+`ALL_PROXY` is used when the variable of the scheme (`HTTPS_PROXY`, or `HTTP_PROXY` with `-1`) is not set, and hosts in `NO_PROXY` are
+reached directly. HTTP/3 cannot go through a proxy, so `-3` is refused for a host that has one.
+
 ## Reading the bar
 
 | | Block mode | Braille mode (`-b`) |
@@ -125,9 +128,9 @@ the other one was answered. `--fail-style dots` draws it as a purple `⣿` inste
 | Flag | Long | Env Var | Default | Description |
 |------|------|---------|---------|-------------|
 | `-c` | `--count` | | 0 | Number of requests (0 = unlimited) |
-| `-i` | `--interval` | | 1s | Request interval |
+| `-i` | `--interval` | | 1s | Request interval, at least 10ms |
 | `-j` | `--jitter` | | 0 | Max random jitter to add to interval (e.g., 200ms, 3s) |
-| `-t` | `--timeout` | | 5s | Request timeout |
+| `-t` | `--timeout` | | 5s | Request timeout, more than 0 |
 | `-b` | `--braille` | | false | Use braille visualization (2x density) |
 | | `--fail-style` | `HP_FAIL_STYLE` | bang | Braille failure marker: `bang` (red !) or `dots` (purple ⣿) |
 | | `--legend` | | false | Show legend (hidden by default) |
@@ -146,6 +149,8 @@ the other one was answered. `--fail-style dots` draws it as a purple `⣿` inste
 | `-v` | `--version` | | | Show version |
 | | `--skill` | | | Print the agent skill (how an AI agent should run and read hp) |
 | `-h` | `--help` | | | Show help |
+
+A number that makes no sense (a negative one, an interval of 0, `HP_GREEN=fast`) is an error: hp says which one and exits with 1.
 
 ## With AI agents
 

@@ -2,6 +2,24 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.9.3] - 2026-12-28
+
+### Changed
+
+- `-3` is refused (exit code 1) when a proxy is set for the host: HTTP/3 cannot go through it, and hp used to go around it without a word. `NO_PROXY` allows a direct connection
+
+### Fixed
+
+- Ctrl+C no longer reads the statistics while a result is being added, so the last summary is always right
+- Ctrl-Z suspends hp and `fg` resumes it. It used to freeze the display for good, and Ctrl+C with it. Where no shell could resume hp (`ssh -t host hp`, `docker run -it`), Ctrl-Z does nothing
+- `kill -CONT` no longer crashes hp
+- Numbers that make no sense are refused before the first request, with exit code 1: a negative count, time or threshold, a timeout of 0, an interval under 10 ms (`-i 0` sent as fast as it could), and an `HP_MIN`, `HP_GREEN` or `HP_YELLOW` that is not a whole number (it was ignored)
+- More than one target is an error (exit code 1). hp used to watch the first one and ignore the others without a word
+- `ALL_PROXY` works, as the documentation said since 0.8.3. It was ignored, so requests went out directly
+- A host in `NO_PROXY` is resolved at the start again, and the header shows its address
+- `-2` with an interval shorter than the connection setup (`-i 100ms` to a distant host) showed times near 0 ms: a request could take over the connection of the one before. Each request opens its own now, as in the other modes
+- `-1`, `-2` and `-3` together left the terminal without echo after the error
+
 ## [0.9.2] - 2026-12-28
 
 ### Added
