@@ -94,22 +94,23 @@ func TestProtocols(t *testing.T) {
 		{"-3", "h3", "HTTP/3.0", "(HTTP/3)"},
 	} {
 		t.Run(tc.header, func(t *testing.T) {
-			var addr string
-			var got *seen
-			if tc.server == "h3" {
-				addr, got = startHTTP3(t)
-			} else {
-				addr, got = startTCP(t, tc.server, nil)
+			start := func() (string, *seen) {
+				if tc.server == "h3" {
+					return startHTTP3(t)
+				}
+				return startTCP(t, tc.server, nil)
 			}
-			args := append(strings.Fields(tc.flag), "-i", "10ms", "-c", "3", addr)
+			args := append(strings.Fields(tc.flag), "-i", "10ms", "-c", "3")
 
-			// The certificate of the server is not trusted, so -k decides.
+			// The certificate of the server is not trusted, so -k decides. A
+			// server of its own: it may count a connection after hp has ended.
 			if tc.flag != "-1" {
-				stdout, stderr, code := runHP(t, nil, args...)
+				addr, _ := start()
+				stdout, stderr, code := runHP(t, nil, append(args, addr)...)
 				wantSummary(t, stdout, stderr, code, "3 requests, 0 ok, 3 failed, 100% loss")
 			}
-			got.conns.Store(0)
-			stdout, stderr, code := runHP(t, nil, append(args, "-k")...)
+			addr, got := start()
+			stdout, stderr, code := runHP(t, nil, append(args, "-k", addr)...)
 			wantSummary(t, stdout, stderr, code, "3 requests, 3 ok, 0 failed, 0% loss")
 
 			if header := ansiEscape.ReplaceAllString(strings.SplitN(stdout, "\n", 2)[0], ""); !strings.Contains(header, addr) || !strings.HasSuffix(header, tc.header) {
@@ -199,7 +200,7 @@ func TestDowngrade(t *testing.T) {
 			// answer the third request is lost after 2.1 s, when 8 are sent, so
 			// the last ones go out after the downgrade.
 			args := append(strings.Fields(tc.flags), "-k", "-i", "300ms", "-t", "1500ms", "-c", "10", addr)
-			stdout, stderr, code := runHP(t, nil, args...)
+			stdout, stderr, code := runHPInTerminal(t, nil, args...)
 			if tc.to == "" {
 				wantSummary(t, stdout, stderr, code, "10 requests, 0 ok, 10 failed")
 				if strings.Contains(stdout, "Downgrading") {
@@ -234,8 +235,10 @@ func TestDowngrade_NotAfterASuccess(t *testing.T) {
 			panic(http.ErrAbortHandler) // closes the connection
 		}
 	})
-	stdout, stderr, code := runHP(t, nil, "-D", "-k", "-i", "30ms", "-c", "6", addr)
-	wantSummary(t, stdout, stderr, code, "6 requests, 1 ok, 5 failed, 83% loss")
+	// The interval is long enough for the first request to arrive first, also on
+	// a busy machine.
+	stdout, stderr, code := runHP(t, nil, "-D", "-k", "-i", "400ms", "-c", "5", addr)
+	wantSummary(t, stdout, stderr, code, "5 requests, 1 ok, 4 failed, 80% loss")
 	if strings.Contains(stdout, "Downgrading") {
 		t.Errorf("unexpected downgrade:\n%s", stdout)
 	}

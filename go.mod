@@ -3,6 +3,7 @@ module github.com/colangelo/HittyPing
 go 1.27.4
 
 require (
+	github.com/creack/pty v1.1.24
 	github.com/quic-go/quic-go v0.65.0
 	github.com/spf13/pflag v1.0.10
 	golang.org/x/net v0.65.0

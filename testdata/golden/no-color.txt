@@ -1,0 +1,15 @@
+\e[2 q\e[0G\e[KHittyPing (vX) 127.0.0.1:1 (HTTP/1.1)
+
+\e[A!
+\e[0G\e[K1/1 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[2G!
+\e[0G\e[K2/2 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[3G!
+\e[0G\e[K3/3 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[4G!
+\e[0G\e[K4/4 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[5G!
+\e[0G\e[K5/5 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[6G
+\e[0G\e[K5/5 (100%) lost; 0/0/0ms; last: 0ms\e[A\e[6G
+
+--- 127.0.0.1:1 hp statistics ---
+5 requests, 0 ok, 5 failed, 100% loss
+timeline:
+  HH:MM:SS  DOWN  ← active
+\e[0 q

@@ -123,6 +123,29 @@ the other one was answered. `--fail-style dots` draws it as a purple `⣿` inste
   <img src="img/braille.png" alt="hp in braille mode, with the legend" width="800">
 </p>
 
+## In scripts and logs
+
+Into a pipe or a file hp writes plain text instead of the bar: one line per request, then the summary, without colors or cursor codes.
+
+```console
+$ hp -c 3 cloudflare.com | tee hp.log
+HittyPing (v0.10.0) cloudflare.com [104.16.132.229] (HTTPS)
+2026-12-28 10:02:23  21 ms
+2026-12-28 10:02:24  24 ms
+2026-12-28 10:02:25  lost
+
+--- cloudflare.com hp statistics ---
+3 requests, 2 ok, 1 failed, 33% loss
+round-trip min/avg/max = 21/22/24 ms
+timeline:
+  10:02:23  UP       2s (2 ok)
+  10:02:25  DOWN  ← active
+```
+
+`-q` leaves out the header, `-Q` the header and the summary. In Docker, `-t` gives hp a terminal, and so the bar.
+
+On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without colors.
+
 ## Flags
 
 | Flag | Long | Env Var | Default | Description |

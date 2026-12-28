@@ -7,18 +7,16 @@ import (
 	"unsafe"
 )
 
-// getTermWidth returns terminal width, defaulting to 80
-func getTermWidth() int {
+// terminalWidth returns the columns of the terminal on stdout, which may be 0.
+// ok is false when stdout is not a terminal.
+func terminalWidth() (cols int, ok bool) {
 	type winsize struct {
 		Row, Col, Xpixel, Ypixel uint16
 	}
 	var ws winsize
-	_, _, _ = syscall.Syscall(syscall.SYS_IOCTL,
+	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL,
 		uintptr(syscall.Stdout),
 		uintptr(syscall.TIOCGWINSZ),
 		uintptr(unsafe.Pointer(&ws)))
-	if ws.Col == 0 {
-		return 80
-	}
-	return int(ws.Col)
+	return int(ws.Col), errno == 0
 }

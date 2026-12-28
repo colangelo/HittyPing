@@ -1,7 +1,7 @@
 ---
 name: hp
 description: >-
-  Use when checking or watching a host's HTTP(S) latency or reachability with hp (hittyping, prettyping for HTTP): run a bounded probe, pick protocol, thresholds or display flags, or read its output (the glyph bar, the stats line, the exit summary and its UP/DOWN timeline). `hp --skill` prints this guide from the binary.
+  Use when checking or watching a host's HTTP(S) latency or reachability with hp (hittyping, prettyping for HTTP): run a bounded probe, pick protocol, thresholds or display flags, or read its output (the lines per request, the glyph bar, the stats line, the exit summary and its UP/DOWN timeline). `hp --skill` prints this guide from the binary.
 ---
 
 # hp: HTTP(S) latency monitor
@@ -26,9 +26,18 @@ hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
   for plain HTTP. A path (`example.com/health`) is not supported: hp reads it as part of the host name and exits 1.
 - Exit code: `0` when the run ends (also at 100% loss), `1` for a value hp refuses or a host that does not resolve,
   `2` for a flag it cannot parse (`-c ten`, an unknown flag).
-- Output always carries ANSI colors and cursor movement, even through a pipe. Read the **exit summary** (the
-  plain-text block after `--- <host> hp statistics ---`); the live bar is redrawn in place and is noise in a capture.
-  `-Q` hides that summary too, so never use `-Q` when you need the result.
+- Through a pipe or into a file (so in most agent tools) hp writes plain text: the header, one line per request, then the
+  **exit summary**. No bar, no colors, no cursor movement; `-b`, `--fail-style` and `--legend` change nothing there.
+  Read the summary for the result, and the lines for when each request was sent and how long it took. `-Q` hides the
+  summary, so never use `-Q` when you need it. (Up to 0.9.4 a pipe got the bar with its escape codes.)
+
+  ```text
+  HittyPing (v0.10.0) cloudflare.com [104.16.132.229] (HTTPS)
+  2026-12-28 10:02:23  21 ms
+  2026-12-28 10:02:24  lost
+  ```
+
+- On a terminal hp draws the bar. `NO_COLOR=1` draws it without colors; a lost request is then always a `!`.
 
 ## Read the result
 
@@ -51,6 +60,8 @@ timeline:
 The live stats line reads `failed/total (loss%) lost; min/avg/max ms; last: N ms`.
 
 ## The bar
+
+Only on a terminal.
 
 | Glyph | Block mode (default) | Braille mode (`-b`, two requests per cell) |
 |---|---|---|

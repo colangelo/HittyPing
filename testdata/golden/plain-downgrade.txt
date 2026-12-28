@@ -1,0 +1,15 @@
+HittyPing (vX) localhost:PORT [IP] (HTTPS)
+DATE HH:MM:SS  lost
+DATE HH:MM:SS  lost
+DATE HH:MM:SS  lost
+↓ Downgrading to HTTP/1.1 (3 initial failures)
+HittyPing (vX) localhost:PORT [IP] (HTTP/1.1)
+DATE HH:MM:SS  N ms
+DATE HH:MM:SS  N ms
+
+--- localhost:PORT hp statistics ---
+5 requests, 2 ok, 3 failed, 60% loss
+round-trip min/avg/max = N/N/N ms
+timeline:
+  HH:MM:SS  DOWN Ns (3 lost)
+  HH:MM:SS  UP    ← active
