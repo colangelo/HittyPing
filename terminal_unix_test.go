@@ -264,6 +264,14 @@ func (p *ptyRun) quiet() int {
 	return n
 }
 
+// resize cuts or pads the rows, as xterm does. (Other terminals wrap them anew.)
+func (e *emulator) resize(w int) {
+	for i, row := range e.rows {
+		e.rows[i] = append(row, blankRow(max(0, w-e.w))...)[:w]
+	}
+	e.w, e.col, e.wrapNext = w, min(e.col, w-1), false
+}
+
 // The window changes in the middle of a run. The rows that are there stay, the
 // bar goes on in the new width, and there is one stats line, right below it.
 func TestTerminal_Resize(t *testing.T) {

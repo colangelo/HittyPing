@@ -1,14 +1,10 @@
 package main
 
 import (
-	"context"
-	"crypto/tls"
 	"errors"
 	"net"
-	"net/http/httptrace"
 	"net/url"
 	"runtime"
-	"sync/atomic"
 	"syscall"
 
 	"github.com/quic-go/quic-go"
@@ -33,24 +29,6 @@ type failure struct {
 func (f *failure) Error() string { return f.err.Error() }
 func (f *failure) Unwrap() error { return f.err }
 
-// steps notes how far a request got. Many errors of net/http and
-// crypto/tls are plain text, so where it failed says more than the error does.
-// A dial may go on after its request has ended, hence the atomics.
-type steps struct {
-	tlsFailed, connected atomic.Bool
-}
-
-func (s *steps) trace() context.Context {
-	return httptrace.WithClientTrace(context.Background(), &httptrace.ClientTrace{
-		TLSHandshakeDone: func(_ tls.ConnectionState, err error) {
-			if err != nil {
-				s.tlsFailed.Store(true)
-			}
-		},
-		GotConn: func(httptrace.GotConnInfo) { s.connected.Store(true) },
-	})
-}
-
 // failure tells the kind of an error of http.Client.Do.
 func (s *steps) failure(err error) *failure {
 	// The text is about the cause: the method and the URL are known.
@@ -73,7 +51,7 @@ func (s *steps) kind(err error) string {
 	if s.tlsFailed.Load() || isTLSAlert(err) {
 		return failTLS
 	}
-	if s.connected.Load() {
+	if s.connected.Load() > 0 {
 		return failProtocol
 	}
 	return failOther

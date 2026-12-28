@@ -3,51 +3,13 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"net"
 	"os"
-	"os/exec"
 	"strings"
 	"syscall"
 	"testing"
 	"time"
 )
-
-// closedPort returns a local address that refuses connections.
-func closedPort(t *testing.T) string {
-	t.Helper()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = l.Close() }()
-	return l.Addr().String()
-}
-
-// firstResult is hp's stdout: drawn is closed once a result is in it, so
-// that a test never sends a signal before hp handles signals.
-type firstResult struct {
-	buf   bytes.Buffer
-	drawn chan struct{}
-	seen  bool
-}
-
-func (w *firstResult) Write(p []byte) (int, error) {
-	n, err := w.buf.Write(p)
-	if !w.seen && (bytes.Contains(w.buf.Bytes(), []byte("lost")) || bytes.Contains(w.buf.Bytes(), []byte(`"error"`))) {
-		w.seen = true
-		close(w.drawn)
-	}
-	return n, err
-}
-
-type runningHP struct {
-	cmd    *exec.Cmd
-	out    firstResult
-	errOut bytes.Buffer
-	ended  func() // see terminalStdout
-}
 
 // startHP starts hp against a closed port at a high rate and returns once it
 // has drawn a result. args come last, so they win.
@@ -59,29 +21,6 @@ func startHP(t *testing.T, attr *syscall.SysProcAttr, args ...string) *runningHP
 	hp.ended = terminalStdout(t, hp.cmd, &hp.out)
 	hp.start(t)
 	return hp
-}
-
-// start starts hp and returns once it has shown a result.
-func (hp *runningHP) start(t *testing.T) {
-	t.Helper()
-	if err := hp.cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = hp.cmd.Process.Kill() })
-	select {
-	case <-hp.out.drawn:
-	case <-time.After(10 * time.Second):
-		t.Fatal("hp drew nothing in 10 s")
-	}
-}
-
-// wait returns when hp ends, or kills it after 10 s (exit code -1).
-func (hp *runningHP) wait() (stdout, stderr string, code int) {
-	kill := time.AfterFunc(10*time.Second, func() { _ = hp.cmd.Process.Kill() })
-	defer kill.Stop()
-	_ = hp.cmd.Wait()
-	hp.ended()
-	return hp.out.buf.String(), hp.errOut.String(), hp.cmd.ProcessState.ExitCode()
 }
 
 // Ctrl+C lands at any moment, also while a result is being added. Under -race

@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -14,7 +15,7 @@ import (
 
 // The hosts of these tests, so that no query leaves the machine:
 // onlyViaProxy resolves nowhere, and only a proxy can answer for it.
-// directHost is found in /etc/hosts, where case does not matter, and is not
+// directHost is found on the machine itself, where case does not matter, and is not
 // "localhost" for the proxy rules, which never use a proxy for that one.
 const (
 	onlyViaProxy = "hp.test:443"
@@ -109,10 +110,14 @@ func backends(t *testing.T) (plain, tls string) {
 	return h.Listener.Addr().String(), s.Listener.Addr().String()
 }
 
-// hpViaEnv runs hp with env, with a resolver that reads /etc/hosts itself.
+// hpViaEnv runs hp with env, with a resolver that reads /etc/hosts itself. On
+// Windows that file has no localhost: there the system knows the name.
 func hpViaEnv(t *testing.T, env string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
-	vars := append(strings.Fields(env), "GODEBUG=netdns=go")
+	vars := strings.Fields(env)
+	if runtime.GOOS != "windows" {
+		vars = append(vars, "GODEBUG=netdns=go")
+	}
 	return runHP(t, vars, append([]string{"-k", "-i", "10ms"}, args...)...)
 }
 
@@ -121,27 +126,33 @@ func portOf(addr string) string { return addr[strings.LastIndex(addr, ":"):] }
 func TestProxy_EveryVariable(t *testing.T) {
 	t.Parallel()
 	plain, tls := backends(t)
-	for _, tc := range []struct{ flag, env string }{
-		{"", "HTTPS_PROXY=P"},
-		{"", "https_proxy=P"},
-		{"", "ALL_PROXY=P"},
-		{"", "all_proxy=P"},
-		{"-2", "ALL_PROXY=P"},
-		{"-1", "HTTP_PROXY=P"},
-		{"-1", "http_proxy=P"},
-		{"-1", "ALL_PROXY=P"},
-		{"-1", "all_proxy=P"},
+	for _, tc := range []struct {
+		flag, env     string
+		bothSpellings bool
+	}{
+		{"", "HTTPS_PROXY=P", false},
+		{"", "https_proxy=P", false},
+		{"", "ALL_PROXY=P", false},
+		{"", "all_proxy=P", false},
+		{"-2", "ALL_PROXY=P", false},
+		{"-1", "HTTP_PROXY=P", false},
+		{"-1", "http_proxy=P", false},
+		{"-1", "ALL_PROXY=P", false},
+		{"-1", "all_proxy=P", false},
 		// The variable of the scheme wins over ALL_PROXY; the other one says nothing.
-		{"", "HTTPS_PROXY=P ALL_PROXY=http://127.0.0.1:1"},
-		{"", "HTTP_PROXY=http://127.0.0.1:1 ALL_PROXY=P"},
-		{"-1", "HTTPS_PROXY=http://127.0.0.1:1 ALL_PROXY=P"},
-		{"", "NO_PROXY=other.test ALL_PROXY=P"},
+		{"", "HTTPS_PROXY=P ALL_PROXY=http://127.0.0.1:1", false},
+		{"", "HTTP_PROXY=http://127.0.0.1:1 ALL_PROXY=P", false},
+		{"-1", "HTTPS_PROXY=http://127.0.0.1:1 ALL_PROXY=P", false},
+		{"", "NO_PROXY=other.test ALL_PROXY=P", false},
 		// With both spellings set, the upper case one wins, as in net/http.
-		{"", "HTTPS_PROXY=P https_proxy=http://127.0.0.1:1"},
-		{"", "ALL_PROXY=P all_proxy=http://127.0.0.1:1"},
+		{"", "HTTPS_PROXY=P https_proxy=http://127.0.0.1:1", true},
+		{"", "ALL_PROXY=P all_proxy=http://127.0.0.1:1", true},
 	} {
 		for _, scheme := range []string{"http", "socks5"} {
 			t.Run(scheme+" "+tc.flag+" "+tc.env, func(t *testing.T) {
+				if tc.bothSpellings && runtime.GOOS == "windows" {
+					t.Skip("on Windows both spellings are one variable")
+				}
 				backend, args := tls, []string{"-c", "2", onlyViaProxy}
 				if tc.flag == "-1" {
 					backend = plain

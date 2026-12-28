@@ -70,7 +70,7 @@ func TestRunFixedRate_OutageKeepsTheTimeScale(t *testing.T) {
 		t.Errorf("10 failing requests took %v; want under %v (fixed rate)", elapsed, limit)
 	}
 	span := got[n-1].sentAt.Sub(got[0].sentAt)
-	if want := (n - 1) * interval; span < want-5*time.Millisecond || span > want+100*time.Millisecond {
+	if want := (n - 1) * interval; span < want-5*time.Millisecond-clockTick() || span > want+100*time.Millisecond {
 		t.Errorf("first to last send = %v; want about %v (one interval per request)", span, want)
 	}
 	for i := 1; i < n; i++ {

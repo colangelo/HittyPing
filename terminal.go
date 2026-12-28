@@ -10,19 +10,25 @@ func getTermWidth() int {
 	return 80
 }
 
-func stdoutIsTerminal() bool {
-	_, ok := terminalWidth()
+// canDrawBar reports whether stdout is a terminal that acts on escape codes.
+func canDrawBar() bool {
+	if _, ok := terminalWidth(); !ok {
+		return false
+	}
+	restore, ok := enableEscapeCodes()
+	restore()
 	return ok
 }
 
 // terminal is the terminal while hp draws in it.
 type terminal struct {
-	restoreInput func()
+	restoreInput, restoreOutput func()
 }
 
 // enter disables terminal input processing to prevent keypresses from
 // corrupting the display (echo, VDISCARD, VREPRINT, etc.).
 func (t *terminal) enter() {
+	t.restoreOutput, _ = enableEscapeCodes()
 	t.restoreInput = disableInputProcessing()
 	fmt.Print(steadyCur)
 }
@@ -31,6 +37,7 @@ func (t *terminal) enter() {
 func (t *terminal) leave() {
 	fmt.Print(defaultCur)
 	t.restoreInput()
+	t.restoreOutput()
 }
 
 // reserveStatsLine makes room below the bar line, and stays on the bar line.

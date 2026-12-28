@@ -73,8 +73,8 @@ on a terminal too. Field names and values below stay as they are; new fields and
 
 ```console
 $ hp --json -c 3 example.com
-{"type":"request","target":"example.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200}
-{"type":"request","target":"example.com","time":"2026-12-28T10:02:24.120+01:00","protocol":"HTTPS","ms":24.02,"status":200}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200,"dns_ms":0.912,"connect_ms":5.105,"tls_ms":9.87,"first_byte_ms":5.55}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:24.120+01:00","protocol":"HTTPS","ms":24.02,"status":200,"dns_ms":1.02,"connect_ms":5.4,"tls_ms":11.2,"first_byte_ms":6.4}
 {"type":"request","target":"example.com","time":"2026-12-28T10:02:25.120+01:00","protocol":"HTTPS","error":"timeout","message":"context deadline exceeded"}
 {"type":"summary","target":"example.com","requests":3,"ok":2,"failed":1,"loss_percent":33.33,"min_ms":21.437,"avg_ms":22.729,"max_ms":24.02,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":2},{"state":"down","start":"2026-12-28T10:02:25.120+01:00","requests":1}]}
 ```
@@ -87,6 +87,7 @@ $ hp --json -c 3 example.com
 | `protocol` | request | `HTTPS`, `HTTP/1.1` (`-1`), `HTTP/2` (`-2`) or `HTTP/3` (`-3`); changes after a downgrade |
 | `ms` | request | how long the answer took; only when it was answered |
 | `status` | request | the HTTP status of the answer, a number; only when it was answered |
+| `dns_ms`, `connect_ms`, `tls_ms`, `first_byte_ms` | request | the parts of `ms`, see Where the time goes; a step that did not happen is missing |
 | `error` | request | the kind of failure, see below; only when it was lost |
 | `message` | request | the error in words, for people: the text may change; only when it was lost |
 | `requests`, `ok`, `failed` | summary | counts |
@@ -106,6 +107,26 @@ $ hp --json -c 3 example.com
 - The summary comes also after Ctrl+C (SIGINT). `-Q` leaves it out. A run killed another way has none.
 - Wrong use, and a name that does not resolve at the start, give no JSON: one line on stderr and exit 1.
 - The flags of the bar change nothing here.
+
+## Where the time goes
+
+Each request opens a new connection, and its time has up to four parts, one after the other. They add up to the total.
+`--json` has them for each answered request; `--timing` adds a line with the averages to the summary:
+
+```text
+round-trip min/avg/max = 21/22/24 ms
+average dns/connect/tls/first byte = 1.0/5.3/10.5/6.0 ms
+```
+
+| Part | From, to | High when |
+|---|---|---|
+| dns | the start, to the address of the host | the resolver is slow. Missing for an IP address |
+| connect | there, to an open TCP connection; with a proxy, until the proxy has reached the host | the host is far away, or packets are lost |
+| tls | there, to the end of the TLS handshake. Missing with `-1` | the server is busy, or far away |
+| first byte | there, to the answer | the application behind the server is slow |
+
+HTTP/3 has no separate connect: QUIC connects and does TLS in one handshake. With `-3` that is `quic handshake` in the
+summary and `tls_ms` in `--json`, without `connect_ms`.
 
 ## The bar
 
@@ -151,6 +172,7 @@ Only on a terminal.
 | `-Q`, `--silent` | | also hide the exit summary |
 | `--json` | | JSON Lines: one object per request, then the summary |
 | `--max-loss` | 100 | exit with 3 when more than this percentage was lost; decimals are fine (`0.5`) |
+| `--timing` | | add the average of dns, connect, tls and first byte to the summary |
 | `-v`, `--version` | | print the version |
 | `--skill` | | print this guide |
 

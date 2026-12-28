@@ -16,6 +16,10 @@ type jsonRequest struct {
 	Protocol string   `json:"protocol"`
 	MS       *float64 `json:"ms,omitempty"`
 	Status   int      `json:"status,omitempty"`
+	DNS      *float64 `json:"dns_ms,omitempty"`
+	Connect  *float64 `json:"connect_ms,omitempty"`
+	TLS      *float64 `json:"tls_ms,omitempty"`
+	First    *float64 `json:"first_byte_ms,omitempty"`
 	Error    string   `json:"error,omitempty"`
 	Message  string   `json:"message,omitempty"`
 }
@@ -59,6 +63,8 @@ func (v *jsonView) result(_ *stats, r result) {
 	line := jsonRequest{Type: "request", Target: v.name, Time: jsonTime(r.sentAt), Protocol: protoNames[r.proto]}
 	if r.err == nil {
 		line.MS, line.Status = jsonMS(r.rtt), r.status
+		line.DNS, line.Connect = jsonStep(r.timing.dns), jsonStep(r.timing.connect)
+		line.TLS, line.First = jsonStep(r.timing.tls), jsonStep(r.timing.firstByte)
 	} else {
 		line.Error, line.Message = failOther, r.err.Error()
 		if f, ok := errors.AsType[*failure](r.err); ok {
@@ -97,6 +103,14 @@ func jsonTime(t time.Time) string { return t.Format("2006-01-02T15:04:05.000Z07:
 func jsonMS(d time.Duration) *float64 {
 	ms := rounded(float64(d)/float64(time.Millisecond), 3)
 	return &ms
+}
+
+// jsonStep is nil for a step that did not happen.
+func jsonStep(d time.Duration) *float64 {
+	if d == 0 {
+		return nil
+	}
+	return jsonMS(d)
 }
 
 func rounded(x float64, decimals int) float64 {

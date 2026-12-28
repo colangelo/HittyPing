@@ -40,6 +40,9 @@ func printFinal(url string, s *stats) {
 	fmt.Printf("%d requests, %d ok, %d failed, %d%% loss\n", total, s.count, s.failures, lossPct)
 	if s.count > 0 {
 		fmt.Printf("round-trip min/avg/max = %d/%d/%d ms\n", minMs, avg.Milliseconds(), s.max.Milliseconds())
+		if s.showTiming {
+			fmt.Println(s.timing.average(s.count))
+		}
 	}
 
 	if s.failures > 0 && len(s.periods) > 0 {

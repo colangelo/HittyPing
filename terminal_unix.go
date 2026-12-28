@@ -20,3 +20,6 @@ func terminalWidth() (cols int, ok bool) {
 		uintptr(unsafe.Pointer(&ws)))
 	return int(ws.Col), errno == 0
 }
+
+// enableEscapeCodes has nothing to do here: every terminal acts on them.
+func enableEscapeCodes() (restore func(), ok bool) { return func() {}, true }

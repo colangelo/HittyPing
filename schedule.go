@@ -10,7 +10,8 @@ type result struct {
 	sentAt time.Time
 	proto  int
 	rtt    time.Duration
-	status int // the HTTP status of an answer
+	status int    // the HTTP status of an answer
+	timing timing // the parts of rtt
 	err    error
 }
 
