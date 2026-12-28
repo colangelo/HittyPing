@@ -122,6 +122,7 @@ func TestCount_OneSummary(t *testing.T) {
 
 // As under a shell with job control: hp has a process group of its own.
 func TestCtrlZ_StopsAndResumes(t *testing.T) {
+	t.Parallel()
 	hp := startHP(t, &syscall.SysProcAttr{Setpgid: true})
 	pid := hp.cmd.Process.Pid
 	for round := range 2 {
@@ -150,6 +151,7 @@ func TestCtrlZ_StopsAndResumes(t *testing.T) {
 // Nobody can resume hp when it leads the session (ssh -t host hp): Ctrl-Z must
 // not stop it, and Ctrl+C must still work.
 func TestCtrlZ_IgnoredWithoutAShell(t *testing.T) {
+	t.Parallel()
 	hp := startHP(t, &syscall.SysProcAttr{Setsid: true})
 	_ = hp.cmd.Process.Signal(syscall.SIGTSTP)
 	time.Sleep(150 * time.Millisecond)
@@ -160,6 +162,7 @@ func TestCtrlZ_IgnoredWithoutAShell(t *testing.T) {
 }
 
 func TestContinueWithoutSuspend(t *testing.T) {
+	t.Parallel()
 	hp := startHP(t, nil)
 	_ = hp.cmd.Process.Signal(syscall.SIGCONT)
 	time.Sleep(50 * time.Millisecond)

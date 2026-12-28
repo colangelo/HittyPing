@@ -8,6 +8,7 @@ import (
 // Every numeric flag and HP_* variable, through hp itself. A bad value ends hp
 // before it draws or sends anything.
 func TestNumbers(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		args string
 		env  string
