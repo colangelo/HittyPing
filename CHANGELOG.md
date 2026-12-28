@@ -2,6 +2,20 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.11.0] - 2026-12-28
+
+### Added
+
+- `--json` writes JSON Lines, for scripts: one object per request, with the kind of failure of a lost one, and a last one with the summary and the UP/DOWN periods
+
+### Changed
+
+- Bump `github.com/quic-go/quic-go` 0.65.0 → 0.67.0. Among its fixes: a host with a certificate chain over 16 KiB no longer counts as lost with `-3`
+
+### Fixed
+
+- When the window gets narrower than the bar, the bar goes on in a new row. In some terminals an old stats line stayed on the screen
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

@@ -269,19 +269,28 @@ func printDisplay(s *stats) {
 
 	// Print new blocks since last print (incremental)
 	for s.lastPrinted < len(s.blocks) {
+		// The window got narrower, and the row is already past its new edge.
+		if s.col >= width-1 {
+			startRow(s)
+		}
 		fmt.Print(s.blocks[s.lastPrinted])
 		s.col++
 		s.lastPrinted++
 
 		// Check if we need to wrap to next line for the NEXT block
 		if s.col >= width-1 {
-			// Move to stats line, print newline to scroll, move back up, clear line
-			fmt.Print(down + "\n" + up + col0 + clearLn)
-			s.col = 0
+			startRow(s)
 		}
 	}
 
 	printStats(s, width)
+}
+
+// startRow starts a new bar row on the stats line, which moves one down.
+func startRow(s *stats) {
+	// Move to stats line, print newline to scroll, move back up, clear line
+	fmt.Print(down + "\n" + up + col0 + clearLn)
+	s.col = 0
 }
 
 // redrawDisplay reprints the visible bar tail and stats from scratch.

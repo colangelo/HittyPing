@@ -144,6 +144,16 @@ timeline:
 
 `-q` leaves out the header, `-Q` the header and the summary. In Docker, `-t` gives hp a terminal, and so the bar.
 
+For programs, `--json` writes one JSON object per request and a last one with the summary, also after Ctrl+C:
+
+```console
+$ hp --json -c 1 cloudflare.com
+{"type":"request","target":"cloudflare.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437}
+{"type":"summary","target":"cloudflare.com","requests":1,"ok":1,"failed":0,"loss_percent":0,"min_ms":21.437,"avg_ms":21.437,"max_ms":21.437,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":1}]}
+```
+
+A lost request has `error` in place of `ms`: `timeout`, `refused`, `dns`, `tls`, `protocol` or `other`. All fields are in the [agent skill](skills/hp/SKILL.md), which `hp --skill` prints.
+
 On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without colors.
 
 ## Flags
@@ -169,6 +179,7 @@ On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without co
 | `-3` | `--http3` | | false | Use HTTP/3 (QUIC) |
 | `-d` | `--downgrade` | | false | Auto-downgrade on 3 failures (secure only) |
 | `-D` | `--downgrade-insecure` | | false | Auto-downgrade including plain HTTP |
+| | `--json` | | false | Write JSON Lines: one object per request, then the summary |
 | `-v` | `--version` | | | Show version |
 | | `--skill` | | | Print the agent skill (how an AI agent should run and read hp) |
 | `-h` | `--help` | | | Show help |

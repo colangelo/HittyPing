@@ -36,10 +36,12 @@ func lowerWorkingProto(host string, current, minProto int, timeout time.Duration
 	return current
 }
 
+// measureRTT sends one request. An error is always a *failure.
 func measureRTT(client *http.Client, url string, protoLevel int) (time.Duration, error) {
-	req, err := http.NewRequest("HEAD", url, nil)
+	var steps steps
+	req, err := http.NewRequestWithContext(steps.trace(), "HEAD", url, nil)
 	if err != nil {
-		return 0, err
+		return 0, &failure{failOther, err}
 	}
 
 	start := time.Now()
@@ -47,13 +49,13 @@ func measureRTT(client *http.Client, url string, protoLevel int) (time.Duration,
 	elapsed := time.Since(start)
 
 	if err != nil {
-		return 0, err
+		return 0, steps.failure(err)
 	}
 	_ = resp.Body.Close()
 
 	// Check HTTP/2 requirement
 	if protoLevel == protoHTTP2 && resp.Proto != "HTTP/2.0" {
-		return 0, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)
+		return 0, &failure{failProtocol, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)}
 	}
 
 	return elapsed, nil
