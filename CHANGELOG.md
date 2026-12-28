@@ -2,6 +2,12 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.14.1] - 2026-12-29
+
+### Fixed
+
+- On Windows the latencies are exact. They were off by up to 15 ms, so a fast answer showed as 0 or 15 ms
+
 ## [0.14.0] - 2026-12-28
 
 ### Added

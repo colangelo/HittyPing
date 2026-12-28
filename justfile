@@ -34,7 +34,7 @@ fmt:
 
 # Run golangci-lint
 lint:
-    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
 
 # Fuzz the input parsers (30s each)
 fuzz:
@@ -49,7 +49,7 @@ vuln:
 # Local CI: lint, vuln, test
 ci:
     @echo "Running lint..."
-    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run
+    go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
     @echo "Running vulnerability check..."
     go run golang.org/x/vuln/cmd/govulncheck@latest ./...
     @echo "Running tests..."

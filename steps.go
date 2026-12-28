@@ -13,16 +13,16 @@ import (
 // steps notes when a request reached each step, as the time since its start; 0
 // is never. A dial may go on after its request has ended, hence the atomics.
 type steps struct {
-	start     time.Time
+	start     time.Duration // on clock
 	resolved  atomic.Int64
 	secure    atomic.Int64 // when TLS started
 	connected atomic.Int64 // ready to send
 	tlsFailed atomic.Bool
 }
 
-func startSteps() *steps { return &steps{start: time.Now()} }
+func startSteps() *steps { return &steps{start: clock()} }
 
-func (s *steps) elapsed() time.Duration { return time.Since(s.start) }
+func (s *steps) elapsed() time.Duration { return clock() - s.start }
 
 func (s *steps) trace() context.Context {
 	mark := func(step *atomic.Int64) { step.Store(int64(max(s.elapsed(), 1))) }

@@ -26,8 +26,6 @@ const (
 	connectDelay   = 70 * time.Millisecond
 	tlsDelay       = 100 * time.Millisecond
 	firstByteDelay = 130 * time.Millisecond
-
-	clockStep = 16 * time.Millisecond // the clock on Windows moves in steps (#29)
 )
 
 // slowResolver answers every name with 127.0.0.1, late.
@@ -61,7 +59,7 @@ func slowResolver(t *testing.T) *net.Resolver {
 			if err != nil {
 				continue
 			}
-			time.AfterFunc(dnsDelay, func() { _, _ = udp.WriteTo(out, from) })
+			go func() { wait(dnsDelay); _, _ = udp.WriteTo(out, from) }()
 		}
 	}()
 	return &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -73,7 +71,7 @@ func slowResolver(t *testing.T) *net.Resolver {
 // startSlow starts a server that is late in the TLS handshake and in its answer.
 func startSlow(t *testing.T, proto int) (port string) {
 	t.Helper()
-	h := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { time.Sleep(firstByteDelay) })
+	h := http.HandlerFunc(func(http.ResponseWriter, *http.Request) { wait(firstByteDelay) })
 	s := httptest.NewUnstartedServer(h)
 	s.Config.ErrorLog = log.New(io.Discard, "", 0)
 	if proto == protoHTTP1 {
@@ -83,7 +81,7 @@ func startSlow(t *testing.T, proto int) (port string) {
 	}
 	s.EnableHTTP2 = true
 	s.TLS = &tls.Config{GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
-		time.Sleep(tlsDelay)
+		wait(tlsDelay)
 		return nil, nil
 	}}
 	s.StartTLS()
@@ -127,7 +125,7 @@ func TestTiming_KnownDelays(t *testing.T) {
 			switch tr := c.Transport.(type) {
 			case *http.Transport:
 				d := net.Dialer{ControlContext: func(context.Context, string, string, syscall.RawConn) error {
-					time.Sleep(connectDelay)
+					wait(connectDelay)
 					return nil
 				}}
 				tr.DialContext = d.DialContext
@@ -143,7 +141,7 @@ func TestTiming_KnownDelays(t *testing.T) {
 				name      string
 				got, want time.Duration
 			}{{"dns", got.dns, tc.dns}, {"connect", got.connect, tc.connect}, {"tls", got.tls, tc.tls}, {"first byte", got.firstByte, tc.firstByte}} {
-				if part.want == none && part.got != 0 || part.want != none && part.got < part.want-clockStep {
+				if part.want == none && part.got != 0 || part.want != none && part.got < part.want {
 					t.Errorf("%s took %v; want at least %v (%v: no such step), of %+v", part.name, part.got, part.want, none, got)
 				}
 			}

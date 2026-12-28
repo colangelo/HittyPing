@@ -38,7 +38,7 @@ func (l *slowSetup) Accept() (net.Conn, error) {
 }
 
 func (c *slowConn) Read(p []byte) (int, error) {
-	c.once.Do(func() { time.Sleep(setupTime) })
+	c.once.Do(func() { wait(setupTime) })
 	return c.Conn.Read(p)
 }
 
@@ -62,7 +62,7 @@ func TestHTTP2_OneConnectionPerRequest(t *testing.T) {
 	}
 	_, times, _ := strings.Cut(stdout, "round-trip min/avg/max = ")
 	var fastest int64
-	if _, err := fmt.Sscanf(times, "%d/", &fastest); err != nil || fastest < (setupTime-clockTick()).Milliseconds() {
+	if _, err := fmt.Sscanf(times, "%d/", &fastest); err != nil || fastest < setupTime.Milliseconds() {
 		t.Errorf("fastest answer %d ms (%v); want at least the %v of a connection setup", fastest, err, setupTime)
 	}
 }

@@ -201,7 +201,7 @@ func (hp *runningHP) wait() (stdout, stderr string, code int) {
 }
 
 // clockTick is how far a time from time.Now may be off. On Windows it moves in
-// steps (#29).
+// steps, unlike clock, which times the requests (#29).
 func clockTick() time.Duration {
 	if runtime.GOOS == "windows" {
 		return 16 * time.Millisecond

@@ -128,7 +128,7 @@ func TestJSON(t *testing.T) {
 			if s.LossPercent != 25 || len(s.Periods) != 3 || s.Target != addr {
 				t.Errorf("summary %+v; want 25%% loss and 3 periods", s)
 			}
-			if *s.MinMS > *s.AvgMS || *s.AvgMS > *s.MaxMS || (*s.MinMS <= 0 && clockTick() == 0) {
+			if *s.MinMS > *s.AvgMS || *s.AvgMS > *s.MaxMS || *s.MinMS <= 0 {
 				t.Errorf("min/avg/max = %v/%v/%v", *s.MinMS, *s.AvgMS, *s.MaxMS)
 			}
 		})

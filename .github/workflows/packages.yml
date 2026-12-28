@@ -37,7 +37,7 @@ jobs:
           VERSION="${RELEASE_TAG#v}"
           BASE_URL="https://github.com/colangelo/HittyPing/releases/download/${RELEASE_TAG}"
 
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
           curl -fsSL "${BASE_URL}/hp-darwin-arm64" | sha256sum | cut -d' ' -f1 > darwin-arm64.sha
           curl -fsSL "${BASE_URL}/hp-darwin-amd64" | sha256sum | cut -d' ' -f1 > darwin-amd64.sha
@@ -81,7 +81,7 @@ jobs:
           VERSION="${RELEASE_TAG#v}"
           BASE_URL="https://github.com/colangelo/HittyPing/releases/download/${RELEASE_TAG}"
 
-          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
           curl -fsSL "${BASE_URL}/hp-windows-amd64.exe" | sha256sum | cut -d' ' -f1 > windows-amd64.sha
           curl -fsSL "${BASE_URL}/hp-windows-arm64.exe" | sha256sum | cut -d' ' -f1 > windows-arm64.sha

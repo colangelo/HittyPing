@@ -10,7 +10,7 @@ import (
 	flag "github.com/spf13/pflag"
 )
 
-const version = "0.14.0"
+const version = "0.14.1"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
