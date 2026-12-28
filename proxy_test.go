@@ -113,7 +113,7 @@ func backends(t *testing.T) (plain, tls string) {
 func hpViaEnv(t *testing.T, env string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	vars := append(strings.Fields(env), "GODEBUG=netdns=go")
-	return runHP(t, vars, append([]string{"-k", "-t", "2s", "-i", "10ms"}, args...)...)
+	return runHP(t, vars, append([]string{"-k", "-i", "10ms"}, args...)...)
 }
 
 func portOf(addr string) string { return addr[strings.LastIndex(addr, ":"):] }

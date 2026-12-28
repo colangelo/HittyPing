@@ -1,0 +1,5 @@
+\e[2 q
+\e[A\e[31m\e[1m!\e[0m
+\e[0G\e[K1/\e[1m1\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[2G\e[31m\e[1m!\e[0m
+\e[0G\e[K2/\e[1m2\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[3G
+\e[0G\e[K2/\e[1m2\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[3G\e[0 q

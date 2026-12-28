@@ -7,14 +7,16 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os/exec"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
+	flag "github.com/spf13/pflag"
 )
 
 // seen records what a test server was asked for.
@@ -68,23 +70,46 @@ func TestHTTP3_OneConnectionPerRequest(t *testing.T) {
 	}
 }
 
-// A run may last for days: with 100 open files allowed, 160 requests pass only
-// when each one gives its socket back. An answer may take over 1 s before
-// requests in flight alone reach the limit.
-func TestHTTP3_GivesSocketsBack(t *testing.T) {
-	t.Parallel()
-	sh, err := exec.LookPath("sh")
+// openFiles counts the open files of this process, sockets included.
+func openFiles(t *testing.T) int {
+	t.Helper()
+	d, err := os.Open("/dev/fd")
 	if err != nil {
-		t.Skip("needs sh for ulimit")
+		t.Skip("no /dev/fd here")
 	}
+	defer func() { _ = d.Close() }()
+	names, err := d.Readdirnames(-1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(names)
+}
+
+// A run may last for days, so each request must give its socket back. Not
+// parallel: other tests open files as well.
+func TestHTTP3_GivesSocketsBack(t *testing.T) {
 	addr, _ := startHTTP3(t)
-	hp := hpCommand(nil, "-3", "-k", "-i", "15ms", "-c", "160", addr)
-	cmd := exec.Command(sh, append([]string{"-c", `ulimit -n 100 && exec "$0" "$@"`, hp.Path}, hp.Args[1:]...)...)
-	cmd.Env = hp.Env
-	out, err := cmd.CombinedOutput()
-	if err != nil || !strings.Contains(string(out), "160 requests, 160 ok") {
-		_, summary, _ := strings.Cut(string(out), "hp statistics")
-		t.Errorf("%v, want 160 ok; summary:%s", err, summary)
+	flags := flag.NewFlagSet("hp", flag.ContinueOnError)
+	o := defineFlags(flags)
+	if err := flags.Parse([]string{"-3", "-k"}); err != nil {
+		t.Fatal(err)
+	}
+	m := newMonitor(o, &target{host: addr, proto: protoHTTP3}, plainView{o})
+
+	const n = 30
+	before := openFiles(t)
+	for range n {
+		if r := m.prepare()(); r.err != nil {
+			t.Fatal(r.err)
+		}
+	}
+	// A socket is closed just after its connection.
+	left := n
+	for deadline := time.Now().Add(5 * time.Second); left > 2 && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		left = openFiles(t) - before
+	}
+	if left > 2 {
+		t.Errorf("%d files still open after %d requests", left, n)
 	}
 }
 

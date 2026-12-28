@@ -2,6 +2,18 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.10.0] - 2026-12-28
+
+### Added
+
+- `NO_COLOR` draws the bar without colors. A lost request is then always a `!`, also with `--fail-style dots`
+
+### Changed
+
+- Into a pipe or a file hp writes plain text: one line per request with its time, then the summary, without colors and cursor codes. It used to write the bar with all its escape codes. On a terminal nothing changes
+- The code is split into files by subject, with golden files that hold the output. Nothing changes for users
+- The display is tested in a pseudo terminal, on every update: narrow windows, a resize, Ctrl-Z. This too changes nothing for users
+
 ## [0.9.4] - 2026-12-28
 
 ### Fixed

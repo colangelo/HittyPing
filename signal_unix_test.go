@@ -25,7 +25,7 @@ func closedPort(t *testing.T) string {
 	return l.Addr().String()
 }
 
-// firstResult is hp's stdout: drawn is closed once a stats line is in it, so
+// firstResult is hp's stdout: drawn is closed once a result is in it, so
 // that a test never sends a signal before hp handles signals.
 type firstResult struct {
 	buf   bytes.Buffer
@@ -35,7 +35,7 @@ type firstResult struct {
 
 func (w *firstResult) Write(p []byte) (int, error) {
 	n, err := w.buf.Write(p)
-	if !w.seen && bytes.Contains(w.buf.Bytes(), []byte("lost;")) {
+	if !w.seen && bytes.Contains(w.buf.Bytes(), []byte("lost")) {
 		w.seen = true
 		close(w.drawn)
 	}
@@ -46,15 +46,24 @@ type runningHP struct {
 	cmd    *exec.Cmd
 	out    firstResult
 	errOut bytes.Buffer
+	ended  func() // see terminalStdout
 }
 
 // startHP starts hp against a closed port at a high rate and returns once it
-// has drawn a result.
-func startHP(t *testing.T, attr *syscall.SysProcAttr) *runningHP {
+// has drawn a result. args come last, so they win.
+func startHP(t *testing.T, attr *syscall.SysProcAttr, args ...string) *runningHP {
 	t.Helper()
-	hp := &runningHP{cmd: hpCommand(nil, "-1", "-q", "-i", "10ms", closedPort(t))}
-	hp.cmd.Stdout, hp.cmd.Stderr, hp.cmd.SysProcAttr = &hp.out, &hp.errOut, attr
+	hp := &runningHP{cmd: hpCommand(nil, append([]string{"-1", "-q", "-i", "10ms", closedPort(t)}, args...)...)}
+	hp.cmd.Stderr, hp.cmd.SysProcAttr = &hp.errOut, attr
 	hp.out.drawn = make(chan struct{})
+	hp.ended = terminalStdout(t, hp.cmd, &hp.out)
+	hp.start(t)
+	return hp
+}
+
+// start starts hp and returns once it has shown a result.
+func (hp *runningHP) start(t *testing.T) {
+	t.Helper()
 	if err := hp.cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +73,6 @@ func startHP(t *testing.T, attr *syscall.SysProcAttr) *runningHP {
 	case <-time.After(10 * time.Second):
 		t.Fatal("hp drew nothing in 10 s")
 	}
-	return hp
 }
 
 // wait returns when hp ends, or kills it after 10 s (exit code -1).
@@ -72,6 +80,7 @@ func (hp *runningHP) wait() (stdout, stderr string, code int) {
 	kill := time.AfterFunc(10*time.Second, func() { _ = hp.cmd.Process.Kill() })
 	defer kill.Stop()
 	_ = hp.cmd.Wait()
+	hp.ended()
 	return hp.out.buf.String(), hp.errOut.String(), hp.cmd.ProcessState.ExitCode()
 }
 
@@ -171,4 +180,59 @@ func TestContinueWithoutSuspend(t *testing.T) {
 	if code != 0 || stderr != "" || !strings.Contains(stdout, "hp statistics ---") {
 		t.Errorf("exit %d, stderr %q; want exit 0 and a summary", code, stderr)
 	}
+}
+
+// One request, then the signals, then Ctrl+C: what is on the screen after a
+// resume and at the end.
+func TestGolden_Signals(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		attr *syscall.SysProcAttr
+		sig  syscall.Signal
+	}{
+		{"interrupt", nil, 0},
+		{"continue", nil, syscall.SIGCONT},
+		{"suspend-resume", &syscall.SysProcAttr{Setpgid: true}, syscall.SIGTSTP},
+		{"suspend-session-leader", &syscall.SysProcAttr{Setsid: true}, syscall.SIGTSTP},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			hp := startHP(t, tc.attr, "-i", "1h", "--legend", "-q=false")
+			pid := hp.cmd.Process.Pid
+			if tc.sig != 0 {
+				_ = syscall.Kill(pid, tc.sig)
+				time.Sleep(300 * time.Millisecond)
+			}
+			if tc.name == "suspend-resume" {
+				_ = syscall.Kill(pid, syscall.SIGCONT)
+				time.Sleep(300 * time.Millisecond)
+			}
+			_ = hp.cmd.Process.Signal(os.Interrupt)
+			stdout, stderr, code := hp.wait()
+			if code != 0 || stderr != "" {
+				t.Errorf("exit %d, stderr %q", code, stderr)
+			}
+			checkGolden(t, tc.name, masked(stdout))
+		})
+	}
+}
+
+// Through a pipe: Ctrl-Z, fg and Ctrl+C work as well, and write nothing.
+func TestSignals_Plain(t *testing.T) {
+	t.Parallel()
+	hp := &runningHP{cmd: hpCommand(nil, "-1", "-i", "1h", closedPort(t)), ended: func() {}}
+	hp.out.drawn = make(chan struct{})
+	hp.cmd.Stdout, hp.cmd.Stderr = &hp.out, &hp.errOut
+	hp.cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	hp.start(t)
+	for _, sig := range []syscall.Signal{syscall.SIGTSTP, syscall.SIGCONT, syscall.SIGINT} {
+		_ = syscall.Kill(hp.cmd.Process.Pid, sig)
+		time.Sleep(300 * time.Millisecond)
+	}
+	stdout, stderr, code := hp.wait()
+	if code != 0 || stderr != "" {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+	checkGolden(t, "plain-signals", masked(stdout))
 }

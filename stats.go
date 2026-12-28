@@ -1,0 +1,87 @@
+package main
+
+import "time"
+
+type period struct {
+	up    bool
+	start time.Time
+	count int
+}
+
+type stats struct {
+	count         int
+	failures      int
+	total         time.Duration
+	min           time.Duration
+	max           time.Duration
+	last          time.Duration
+	blocks        []string      // individual blocks for proper width handling
+	col           int           // current column position on bar line
+	lastPrinted   int           // last block index printed
+	braille       bool          // braille mode enabled
+	pendingRTT    time.Duration // pending RTT for braille pairing (-1 = failure, 0 = none)
+	hasPending    bool          // whether there's a pending RTT
+	periods       []period      // completed UP/DOWN periods
+	currentPeriod *period       // active period (nil until first request)
+}
+
+// recordPeriod counts a request into the UP/DOWN timeline. at is when the
+// request was sent, so a period starts when its first request went out.
+func recordPeriod(s *stats, up bool, at time.Time) {
+	if s.currentPeriod == nil {
+		s.currentPeriod = &period{up: up, start: at, count: 1}
+		return
+	}
+	if s.currentPeriod.up == up {
+		s.currentPeriod.count++
+		return
+	}
+	// State flipped — close current period and start new one
+	s.periods = append(s.periods, *s.currentPeriod)
+	s.currentPeriod = &period{up: up, start: at, count: 1}
+}
+
+// recordResult adds a finished request to the stats, the timeline and the bar.
+func recordResult(s *stats, r result) {
+	rtt := r.rtt
+	if r.err != nil {
+		s.failures++
+		rtt = -1
+	} else {
+		s.count++
+		s.total += rtt
+		s.last = rtt
+		s.min = min(s.min, rtt)
+		s.max = max(s.max, rtt)
+	}
+	recordPeriod(s, r.err == nil, r.sentAt)
+
+	switch {
+	case s.braille && s.hasPending:
+		s.blocks = append(s.blocks, getBrailleChar(s.pendingRTT, rtt))
+		s.hasPending = false
+	case s.braille:
+		s.pendingRTT, s.hasPending = rtt, true
+	case r.err != nil:
+		s.blocks = append(s.blocks, red+bold+"!"+reset)
+	default:
+		s.blocks = append(s.blocks, getBlock(rtt))
+	}
+}
+
+// flushPending draws a braille request still waiting for its pair (the
+// last one of an odd run) as a half cell, so every request is on the bar.
+func flushPending(s *stats) {
+	if !s.braille || !s.hasPending {
+		return
+	}
+	s.blocks = append(s.blocks, getBrailleHalf(s.pendingRTT))
+	s.hasPending = false
+}
+
+func closePeriods(s *stats) {
+	if s.currentPeriod != nil {
+		s.periods = append(s.periods, *s.currentPeriod)
+		s.currentPeriod = nil
+	}
+}

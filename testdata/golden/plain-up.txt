@@ -1,0 +1,8 @@
+HittyPing (vX) localhost:PORT [IP] (HTTP/1.1)
+DATE HH:MM:SS  N ms
+DATE HH:MM:SS  N ms
+DATE HH:MM:SS  N ms
+
+--- localhost:PORT hp statistics ---
+3 requests, 3 ok, 0 failed, 0% loss
+round-trip min/avg/max = N/N/N ms

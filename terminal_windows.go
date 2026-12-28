@@ -28,16 +28,17 @@ type consoleScreenBufferInfo struct {
 	maximumWindowSize coord
 }
 
-// getTermWidth returns terminal width, defaulting to 80
-func getTermWidth() int {
+// terminalWidth returns the columns of the console on stdout. ok is false when
+// stdout is not a console.
+func terminalWidth() (cols int, ok bool) {
 	var info consoleScreenBufferInfo
 	handle, err := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE)
 	if err != nil {
-		return 80
+		return 0, false
 	}
 	r, _, _ := procGetConsoleScreenBufferInfo.Call(uintptr(handle), uintptr(unsafe.Pointer(&info)))
 	if r == 0 {
-		return 80
+		return 0, false
 	}
-	return int(info.window.right - info.window.left + 1)
+	return int(info.window.right - info.window.left + 1), true
 }

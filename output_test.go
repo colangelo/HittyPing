@@ -28,7 +28,7 @@ func TestOutputFlags(t *testing.T) {
 		{"--legend -Q", []string{live}},
 	} {
 		t.Run(tc.flags, func(t *testing.T) {
-			stdout, stderr, code := runHP(t, nil, append(strings.Fields(tc.flags), "-1", "-c", "1", "127.0.0.1:1")...)
+			stdout, stderr, code := runHPInTerminal(t, nil, append(strings.Fields(tc.flags), "-1", "-c", "1", "127.0.0.1:1")...)
 			if code != 0 || stderr != "" {
 				t.Fatalf("exit %d, stderr %q", code, stderr)
 			}
@@ -64,7 +64,7 @@ func TestBar_LostRequests(t *testing.T) {
 		{"-b", "HP_FAIL_STYLE=dots", "⣿", 3},
 		{"-b --fail-style bang", "HP_FAIL_STYLE=dots", "!", 3},
 	} {
-		stdout, _, code := runHP(t, []string{tc.env}, append(strings.Fields(tc.flags), "-1", "-Q", "-i", "10ms", "-c", "5", "127.0.0.1:1")...)
+		stdout, _, code := runHPInTerminal(t, []string{tc.env}, append(strings.Fields(tc.flags), "-1", "-Q", "-i", "10ms", "-c", "5", "127.0.0.1:1")...)
 		if n := strings.Count(stdout, tc.mark); code != 0 || n != tc.cells {
 			t.Errorf("%s %s: exit %d, %d times %q; want %d", tc.env, tc.flags, code, n, tc.mark, tc.cells)
 		}
