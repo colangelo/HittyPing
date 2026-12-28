@@ -1,0 +1,89 @@
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func fmtDuration(d time.Duration) string {
+	d = d.Truncate(time.Second)
+	h := int(d.Hours())
+	m := int(d.Minutes()) % 60
+	sec := int(d.Seconds()) % 60
+	if h > 0 {
+		return fmt.Sprintf("%dh%02dm", h, m)
+	}
+	if m > 0 {
+		return fmt.Sprintf("%dm%02ds", m, sec)
+	}
+	return fmt.Sprintf("%ds", sec)
+}
+
+func printFinal(url string, s *stats) {
+	total := s.count + s.failures
+	var lossPct int
+	if total > 0 {
+		lossPct = s.failures * 100 / total
+	}
+
+	var avg time.Duration
+	if s.count > 0 {
+		avg = s.total / time.Duration(s.count)
+	}
+
+	minMs := s.min.Milliseconds()
+	if s.min == time.Hour {
+		minMs = 0
+	}
+
+	fmt.Printf("\n%s--- %s hp statistics ---%s\n", gray, url, reset)
+	fmt.Printf("%d requests, %d ok, %d failed, %d%% loss\n", total, s.count, s.failures, lossPct)
+	if s.count > 0 {
+		fmt.Printf("round-trip min/avg/max = %d/%d/%d ms\n", minMs, avg.Milliseconds(), s.max.Milliseconds())
+		if s.showTiming {
+			fmt.Println(s.timing.average(s.count))
+		}
+	}
+
+	if s.failures > 0 && len(s.periods) > 0 {
+		fmt.Printf("%stimeline:%s\n", gray, reset)
+		// Over 20 periods, show the first and the last 5.
+		const ends = 5
+		hidden := 0
+		if len(s.periods) > 20 {
+			hidden = len(s.periods) - 2*ends
+		}
+		now := time.Now()
+		// include date if session spans multiple calendar days
+		tsFmt := "15:04:05"
+		if s.periods[0].start.Format("2006-01-02") != now.Format("2006-01-02") {
+			tsFmt = "Jan 02 15:04:05"
+		}
+		for i, p := range s.periods {
+			if i >= ends && i < ends+hidden {
+				if i == ends {
+					fmt.Printf("  %s... %d more ...%s\n", gray, hidden, reset)
+				}
+				continue
+			}
+			ts := p.start.Format(tsFmt)
+			var label, color, detail string
+			if p.up {
+				label = "UP  "
+				color = green
+				detail = fmt.Sprintf("(%d ok)", p.count)
+			} else {
+				label = "DOWN"
+				color = red
+				detail = fmt.Sprintf("(%d lost)", p.count)
+			}
+			if i == len(s.periods)-1 {
+				fmt.Printf("  %s  %s%s%s  %s← active%s\n", ts, color, label, reset, gray, reset)
+			} else {
+				end := s.periods[i+1].start
+				dur := fmtDuration(end.Sub(p.start))
+				fmt.Printf("  %s  %s%s%s  %6s %s\n", ts, color, label, reset, dur, detail)
+			}
+		}
+	}
+}

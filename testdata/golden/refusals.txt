@@ -1,0 +1,65 @@
+$ hp --nope
+exit 2
+stdout: ""
+stderr: "unknown flag: --nope\n"
+
+$ hp -c ten a
+exit 2
+stdout: ""
+stderr: "invalid argument \"ten\" for \"-c, --count\" flag: strconv.ParseInt: parsing \"ten\": invalid syntax\n"
+
+$ hp -c -1 -i 0 a b
+exit 1
+stdout: ""
+stderr: "Error: -c/--count must be 0 (no limit) or more, got -1\n"
+
+$ hp -i 1ms a
+exit 1
+stdout: ""
+stderr: "Error: -i/--interval must be at least 10ms, got 1ms\n"
+
+$ HP_GREEN=fast HP_FAIL_STYLE=red hp a b
+exit 1
+stdout: ""
+stderr: "Error: HP_GREEN must be a whole number of ms, 0 or more, got \"fast\"\n"
+
+$ HP_FAIL_STYLE=red hp a b
+exit 1
+stdout: ""
+stderr: "Error: invalid fail style \"red\" (want dots or bang)\n"
+
+$ hp --fail-style red a
+exit 1
+stdout: ""
+stderr: "Error: invalid fail style \"red\" (want dots or bang)\n"
+
+$ hp -1 -2 a b
+exit 1
+stdout: ""
+stderr: "Error: hp watches one target at a time, got 2: a b\n"
+
+$ HTTPS_PROXY=http://127.0.0.1:1 hp -1 -2 -3 a
+exit 1
+stdout: ""
+stderr: "Cannot combine -1/--http, -2/--http2, and -3/--http3\n"
+
+$ HTTPS_PROXY=http://127.0.0.1:1 hp -3 a.test
+exit 1
+stdout: ""
+stderr: "Error: HTTP/3 cannot go through a proxy, and one is set for a.test: use -2, or add the host to NO_PROXY to connect directly\n"
+
+$ HTTPS_PROXY=http://127.0.0.1:1 hp -3 https://a.test:8443
+exit 1
+stdout: ""
+stderr: "Error: HTTP/3 cannot go through a proxy, and one is set for a.test: use -2, or add the host to NO_PROXY to connect directly\n"
+
+$ hp --version --skill
+exit 0
+stdout: "hp (hittyping) version X\n"
+stderr: ""
+
+$ hp ''
+exit 1
+stdout: ""
+stderr: "Error: no host in the target \"\"\n"
+

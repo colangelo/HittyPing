@@ -1,0 +1,6 @@
+DATE HH:MM:SS  N ms
+DATE HH:MM:SS  N ms
+
+--- localhost:PORT hp statistics ---
+2 requests, 2 ok, 0 failed, 0% loss
+round-trip min/avg/max = N/N/N ms

@@ -1,0 +1,2 @@
+# The tests compare bytes, and the skill goes into the binary: no \r\n on Windows.
+* text=auto eol=lf

@@ -1,0 +1,15 @@
+\e[2 q\e[0G\e[K\e[90mHittyPing (vX) \e[0m\e[1m127.0.0.1:1 \e[0m\e[90m(HTTP/1.1)\e[0m
+
+\e[A\e[31m\e[1m!\e[0m
+\e[0G\e[K1/\e[1m1\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[2G\e[31m\e[1m!\e[0m
+\e[0G\e[K2/\e[1m2\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[3G\e[31m\e[1m!\e[0m
+\e[0G\e[K3/\e[1m3\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[4G\e[31m\e[1m!\e[0m
+\e[0G\e[K4/\e[1m4\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[5G\e[31m\e[1m!\e[0m
+\e[0G\e[K5/\e[1m5\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[6G
+\e[0G\e[K5/\e[1m5\e[0m \e[90m(100%) lost;\e[0m N/\e[1mN\e[0m/N\e[90mms; last:\e[0m \e[1mN\e[0m\e[90mms\e[0m\e[A\e[6G
+
+\e[90m--- 127.0.0.1:1 hp statistics ---\e[0m
+5 requests, 0 ok, 5 failed, 100% loss
+\e[90mtimeline:\e[0m
+  HH:MM:SS  \e[31mDOWN\e[0m  \e[90m← active\e[0m
+\e[0 q

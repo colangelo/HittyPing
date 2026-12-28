@@ -1,0 +1,221 @@
+
+\e[0G\e[K0/\e[1m1\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m0\e[0m/0\e[90mms; last:\e[0m \e[1m0\e[0m\e[90mms\e[0m\e[A\e[1G\e[32m⣀\e[0m
+\e[0G\e[K0/\e[1m2\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m18\e[0m/37\e[90mms; last:\e[0m \e[1m37\e[0m\e[90mms\e[0m\e[A\e[2G
+\e[0G\e[K0/\e[1m3\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m37\e[0m/74\e[90mms; last:\e[0m \e[1m74\e[0m\e[90mms\e[0m\e[A\e[2G\e[32m⣠\e[0m
+\e[0G\e[K0/\e[1m4\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m55\e[0m/111\e[90mms; last:\e[0m \e[1m111\e[0m\e[90mms\e[0m\e[A\e[3G
+\e[0G\e[K0/\e[1m5\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m74\e[0m/148\e[90mms; last:\e[0m \e[1m148\e[0m\e[90mms\e[0m\e[A\e[3G\e[33m⣴\e[0m
+\e[0G\e[K0/\e[1m6\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m92\e[0m/185\e[90mms; last:\e[0m \e[1m185\e[0m\e[90mms\e[0m\e[A\e[4G
+\e[0G\e[K0/\e[1m7\e[0m \e[90m( 0%) lost;\e[0m 0/\e[1m111\e[0m/222\e[90mms; last:\e[0m \e[1m222\e[0m\e[90mms\e[0m\e[A\e[4G\e[31m\e[1m!\e[0m
+\e[0G\e[K1/\e[1m8\e[0m \e[90m(12%) lost;\e[0m 0/\e[1m111\e[0m/222\e[90mms; last:\e[0m \e[1m222\e[0m\e[90mms\e[0m\e[A\e[5G
+\e[0G\e[K2/\e[1m9\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m111\e[0m/222\e[90mms; last:\e[0m \e[1m222\e[0m\e[90mms\e[0m\e[A\e[5G\e[31m\e[1m!\e[0m
+\e[0G\e[K2/\e[1m10\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m138\e[0m/333\e[90mms; last:\e[0m \e[1m333\e[0m\e[90mms\e[0m\e[A\e[6G
+\e[0G\e[K2/\e[1m11\e[0m \e[90m(18%) lost;\e[0m 0/\e[1m164\e[0m/370\e[90mms; last:\e[0m \e[1m370\e[0m\e[90mms\e[0m\e[A\e[6G\e[31m⣾\e[0m
+\e[0G\e[K2/\e[1m12\e[0m \e[90m(16%) lost;\e[0m 0/\e[1m188\e[0m/407\e[90mms; last:\e[0m \e[1m407\e[0m\e[90mms\e[0m\e[A\e[7G
+\e[0G\e[K2/\e[1m13\e[0m \e[90m(15%) lost;\e[0m 0/\e[1m211\e[0m/444\e[90mms; last:\e[0m \e[1m444\e[0m\e[90mms\e[0m\e[A\e[7G\e[31m⣿\e[0m
+\e[0G\e[K2/\e[1m14\e[0m \e[90m(14%) lost;\e[0m 0/\e[1m234\e[0m/481\e[90mms; last:\e[0m \e[1m481\e[0m\e[90mms\e[0m\e[A\e[8G
+\e[0G\e[K2/\e[1m15\e[0m \e[90m(13%) lost;\e[0m 0/\e[1m256\e[0m/518\e[90mms; last:\e[0m \e[1m518\e[0m\e[90mms\e[0m\e[A\e[8G\e[31m⣿\e[0m
+\e[0G\e[K2/\e[1m16\e[0m \e[90m(12%) lost;\e[0m 0/\e[1m277\e[0m/555\e[90mms; last:\e[0m \e[1m555\e[0m\e[90mms\e[0m\e[A\e[9G
+\e[0G\e[K3/\e[1m17\e[0m \e[90m(17%) lost;\e[0m 0/\e[1m277\e[0m/555\e[90mms; last:\e[0m \e[1m555\e[0m\e[90mms\e[0m\e[A\e[9G\e[31m\e[1m!\e[0m
+\e[0G\e[K4/\e[1m18\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m277\e[0m/555\e[90mms; last:\e[0m \e[1m555\e[0m\e[90mms\e[0m\e[A\e[10G
+\e[0G\e[K4/\e[1m19\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m303\e[0m/666\e[90mms; last:\e[0m \e[1m666\e[0m\e[90mms\e[0m\e[A\e[10G\e[31m⣿\e[0m
+\e[0G\e[K4/\e[1m20\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m328\e[0m/703\e[90mms; last:\e[0m \e[1m703\e[0m\e[90mms\e[0m\e[A\e[11G
+\e[0G\e[K4/\e[1m21\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m352\e[0m/740\e[90mms; last:\e[0m \e[1m740\e[0m\e[90mms\e[0m\e[A\e[11G\e[31m⣿\e[0m
+\e[0G\e[K4/\e[1m22\e[0m \e[90m(18%) lost;\e[0m 0/\e[1m376\e[0m/777\e[90mms; last:\e[0m \e[1m777\e[0m\e[90mms\e[0m\e[A\e[12G
+\e[0G\e[K4/\e[1m23\e[0m \e[90m(17%) lost;\e[0m 0/\e[1m399\e[0m/814\e[90mms; last:\e[0m \e[1m814\e[0m\e[90mms\e[0m\e[A\e[12G\e[31m⣿\e[0m
+\e[0G\e[K4/\e[1m24\e[0m \e[90m(16%) lost;\e[0m 0/\e[1m421\e[0m/851\e[90mms; last:\e[0m \e[1m851\e[0m\e[90mms\e[0m\e[A\e[13G
+\e[0G\e[K4/\e[1m25\e[0m \e[90m(16%) lost;\e[0m 0/\e[1m444\e[0m/888\e[90mms; last:\e[0m \e[1m888\e[0m\e[90mms\e[0m\e[A\e[13G\e[31m\e[1m!\e[0m
+\e[0G\e[K5/\e[1m26\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m444\e[0m/888\e[90mms; last:\e[0m \e[1m888\e[0m\e[90mms\e[0m\e[A\e[14G
+\e[0G\e[K6/\e[1m27\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m444\e[0m/888\e[90mms; last:\e[0m \e[1m888\e[0m\e[90mms\e[0m\e[A\e[14G\e[31m\e[1m!\e[0m
+\e[0G\e[K6/\e[1m28\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m99\e[0m\e[90mms\e[0m\e[A\e[15G
+\e[0G\e[K6/\e[1m29\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m415\e[0m/888\e[90mms; last:\e[0m \e[1m136\e[0m\e[90mms\e[0m\e[A\e[15G\e[33m⣴\e[0m
+\e[0G\e[K6/\e[1m30\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m405\e[0m/888\e[90mms; last:\e[0m \e[1m173\e[0m\e[90mms\e[0m\e[A\e[16G
+\e[0G\e[K6/\e[1m31\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m397\e[0m/888\e[90mms; last:\e[0m \e[1m210\e[0m\e[90mms\e[0m\e[A\e[16G\e[33m⣶\e[0m
+\e[0G\e[K6/\e[1m32\e[0m \e[90m(18%) lost;\e[0m 0/\e[1m391\e[0m/888\e[90mms; last:\e[0m \e[1m247\e[0m\e[90mms\e[0m\e[A\e[17G
+\e[0G\e[K6/\e[1m33\e[0m \e[90m(18%) lost;\e[0m 0/\e[1m387\e[0m/888\e[90mms; last:\e[0m \e[1m284\e[0m\e[90mms\e[0m\e[A\e[17G\e[33m⣶\e[0m
+\e[0G\e[K6/\e[1m34\e[0m \e[90m(17%) lost;\e[0m 0/\e[1m385\e[0m/888\e[90mms; last:\e[0m \e[1m321\e[0m\e[90mms\e[0m\e[A\e[18G
+\e[0G\e[K7/\e[1m35\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m385\e[0m/888\e[90mms; last:\e[0m \e[1m321\e[0m\e[90mms\e[0m\e[A\e[18G\e[31m\e[1m!\e[0m
+\e[0G\e[K8/\e[1m36\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m385\e[0m/888\e[90mms; last:\e[0m \e[1m321\e[0m\e[90mms\e[0m\e[A\e[19G
+\e[0G\e[K8/\e[1m37\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m387\e[0m/888\e[90mms; last:\e[0m \e[1m432\e[0m\e[90mms\e[0m\e[A\e[19G\e[31m⣿\e[0m
+\e[0G\e[K8/\e[1m38\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m389\e[0m/888\e[90mms; last:\e[0m \e[1m469\e[0m\e[90mms\e[0m\e[A\e[20G
+\e[0G\e[K8/\e[1m39\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m393\e[0m/888\e[90mms; last:\e[0m \e[1m506\e[0m\e[90mms\e[0m\e[A\e[20G\e[31m⣿\e[0m
+\e[0G\e[K8/\e[1m40\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m398\e[0m/888\e[90mms; last:\e[0m \e[1m543\e[0m\e[90mms\e[0m\e[A\e[21G
+\e[0G\e[K8/\e[1m41\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m403\e[0m/888\e[90mms; last:\e[0m \e[1m580\e[0m\e[90mms\e[0m\e[A\e[21G\e[31m⣿\e[0m
+\e[0G\e[K8/\e[1m42\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m410\e[0m/888\e[90mms; last:\e[0m \e[1m617\e[0m\e[90mms\e[0m\e[A\e[22G
+\e[0G\e[K8/\e[1m43\e[0m \e[90m(18%) lost;\e[0m 0/\e[1m417\e[0m/888\e[90mms; last:\e[0m \e[1m654\e[0m\e[90mms\e[0m\e[A\e[22G\e[31m\e[1m!\e[0m
+\e[0G\e[K9/\e[1m44\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m417\e[0m/888\e[90mms; last:\e[0m \e[1m654\e[0m\e[90mms\e[0m\e[A\e[23G
+\e[0G\e[K10/\e[1m45\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m417\e[0m/888\e[90mms; last:\e[0m \e[1m654\e[0m\e[90mms\e[0m\e[A\e[23G\e[31m\e[1m!\e[0m
+\e[0G\e[K10/\e[1m46\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m765\e[0m\e[90mms\e[0m\e[A\e[24G
+\e[0G\e[K10/\e[1m47\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m436\e[0m/888\e[90mms; last:\e[0m \e[1m802\e[0m\e[90mms\e[0m\e[A\e[24G\e[31m⣿\e[0m
+\e[0G\e[K10/\e[1m48\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m447\e[0m/888\e[90mms; last:\e[0m \e[1m839\e[0m\e[90mms\e[0m\e[A\e[25G
+\e[0G\e[K10/\e[1m49\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m458\e[0m/888\e[90mms; last:\e[0m \e[1m876\e[0m\e[90mms\e[0m\e[A\e[25G\e[31m⣇\e[0m
+\e[0G\e[K10/\e[1m50\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m447\e[0m/888\e[90mms; last:\e[0m \e[1m13\e[0m\e[90mms\e[0m\e[A\e[26G
+\e[0G\e[K10/\e[1m51\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m437\e[0m/888\e[90mms; last:\e[0m \e[1m50\e[0m\e[90mms\e[0m\e[A\e[26G\e[32m⣠\e[0m
+\e[0G\e[K10/\e[1m52\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m87\e[0m\e[90mms\e[0m\e[A\e[27G
+\e[0G\e[K11/\e[1m53\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m87\e[0m\e[90mms\e[0m\e[A\e[27G\e[31m\e[1m!\e[0m
+\e[0G\e[K12/\e[1m54\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m87\e[0m\e[90mms\e[0m\e[A\e[28G
+\e[0G\e[K12/\e[1m55\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m423\e[0m/888\e[90mms; last:\e[0m \e[1m198\e[0m\e[90mms\e[0m\e[A\e[28G\e[33m⣶\e[0m
+\e[0G\e[K12/\e[1m56\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m419\e[0m/888\e[90mms; last:\e[0m \e[1m235\e[0m\e[90mms\e[0m\e[A\e[29G
+\e[0G\e[K12/\e[1m57\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m416\e[0m/888\e[90mms; last:\e[0m \e[1m272\e[0m\e[90mms\e[0m\e[A\e[29G\e[33m⣶\e[0m
+\e[0G\e[K12/\e[1m58\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m413\e[0m/888\e[90mms; last:\e[0m \e[1m309\e[0m\e[90mms\e[0m\e[A\e[30G
+\e[0G\e[K12/\e[1m59\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m346\e[0m\e[90mms\e[0m\e[A\e[30G\e[33m⣶\e[0m
+\e[0G\e[K12/\e[1m60\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m411\e[0m/888\e[90mms; last:\e[0m \e[1m383\e[0m\e[90mms\e[0m\e[A\e[31G
+\e[0G\e[K12/\e[1m61\e[0m \e[90m(19%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m420\e[0m\e[90mms\e[0m\e[A\e[31G\e[31m\e[1m!\e[0m
+\e[0G\e[K13/\e[1m62\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m420\e[0m\e[90mms\e[0m\e[A\e[32G
+\e[0G\e[K14/\e[1m63\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m420\e[0m\e[90mms\e[0m\e[A\e[32G\e[31m\e[1m!\e[0m
+\e[0G\e[K14/\e[1m64\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m414\e[0m/888\e[90mms; last:\e[0m \e[1m531\e[0m\e[90mms\e[0m\e[A\e[33G
+\e[0G\e[K14/\e[1m65\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m417\e[0m/888\e[90mms; last:\e[0m \e[1m568\e[0m\e[90mms\e[0m\e[A\e[33G\e[31m⣿\e[0m
+\e[0G\e[K14/\e[1m66\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m421\e[0m/888\e[90mms; last:\e[0m \e[1m605\e[0m\e[90mms\e[0m\e[A\e[34G
+\e[0G\e[K14/\e[1m67\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m425\e[0m/888\e[90mms; last:\e[0m \e[1m642\e[0m\e[90mms\e[0m\e[A\e[34G\e[31m⣿\e[0m
+\e[0G\e[K14/\e[1m68\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m679\e[0m\e[90mms\e[0m\e[A\e[35G
+\e[0G\e[K14/\e[1m69\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m435\e[0m/888\e[90mms; last:\e[0m \e[1m716\e[0m\e[90mms\e[0m\e[A\e[35G\e[31m⣿\e[0m
+\e[0G\e[K14/\e[1m70\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m440\e[0m/888\e[90mms; last:\e[0m \e[1m753\e[0m\e[90mms\e[0m\e[A\e[36G
+\e[0G\e[K15/\e[1m71\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m440\e[0m/888\e[90mms; last:\e[0m \e[1m753\e[0m\e[90mms\e[0m\e[A\e[36G\e[31m\e[1m!\e[0m
+\e[0G\e[K16/\e[1m72\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m440\e[0m/888\e[90mms; last:\e[0m \e[1m753\e[0m\e[90mms\e[0m\e[A\e[37G
+\e[0G\e[K16/\e[1m73\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m448\e[0m/888\e[90mms; last:\e[0m \e[1m864\e[0m\e[90mms\e[0m\e[A\e[37G\e[31m⣇\e[0m
+\e[0G\e[K16/\e[1m74\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m440\e[0m/888\e[90mms; last:\e[0m \e[1m1\e[0m\e[90mms\e[0m\e[A\e[38G
+\e[0G\e[K16/\e[1m75\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m433\e[0m/888\e[90mms; last:\e[0m \e[1m38\e[0m\e[90mms\e[0m\e[A\e[38G\e[32m⣀\e[0m
+\e[0G\e[K16/\e[1m76\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m75\e[0m\e[90mms\e[0m\e[A\e[39G
+\e[0G\e[K16/\e[1m77\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m422\e[0m/888\e[90mms; last:\e[0m \e[1m112\e[0m\e[90mms\e[0m\e[A\e[39G\e[32m⣤\e[0m
+\e[0G\e[K16/\e[1m78\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m418\e[0m/888\e[90mms; last:\e[0m \e[1m149\e[0m\e[90mms\e[0m\e[A\e[40G
+\e[0G\e[K16/\e[1m79\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m414\e[0m/888\e[90mms; last:\e[0m \e[1m186\e[0m\e[90mms\e[0m\e[A\e[40G\e[31m\e[1m!\e[0m
+\e[0G\e[K17/\e[1m80\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m414\e[0m/888\e[90mms; last:\e[0m \e[1m186\e[0m\e[90mms\e[0m\e[A\e[41G
+\e[0G\e[K18/\e[1m81\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m414\e[0m/888\e[90mms; last:\e[0m \e[1m186\e[0m\e[90mms\e[0m\e[A\e[41G\e[31m\e[1m!\e[0m
+\e[0G\e[K18/\e[1m82\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m297\e[0m\e[90mms\e[0m\e[A\e[42G
+\e[0G\e[K18/\e[1m83\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m411\e[0m/888\e[90mms; last:\e[0m \e[1m334\e[0m\e[90mms\e[0m\e[A\e[42G\e[33m⣶\e[0m
+\e[0G\e[K18/\e[1m84\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m410\e[0m/888\e[90mms; last:\e[0m \e[1m371\e[0m\e[90mms\e[0m\e[A\e[43G
+\e[0G\e[K18/\e[1m85\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m410\e[0m/888\e[90mms; last:\e[0m \e[1m408\e[0m\e[90mms\e[0m\e[A\e[43G\e[31m⣿\e[0m
+\e[0G\e[K18/\e[1m86\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m411\e[0m/888\e[90mms; last:\e[0m \e[1m445\e[0m\e[90mms\e[0m\e[A\e[44G
+\e[0G\e[K18/\e[1m87\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m412\e[0m/888\e[90mms; last:\e[0m \e[1m482\e[0m\e[90mms\e[0m\e[A\e[44G\e[31m⣿\e[0m
+\e[0G\e[K18/\e[1m88\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m413\e[0m/888\e[90mms; last:\e[0m \e[1m519\e[0m\e[90mms\e[0m\e[A\e[45G
+\e[0G\e[K19/\e[1m89\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m413\e[0m/888\e[90mms; last:\e[0m \e[1m519\e[0m\e[90mms\e[0m\e[A\e[45G\e[31m\e[1m!\e[0m
+\e[0G\e[K20/\e[1m90\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m413\e[0m/888\e[90mms; last:\e[0m \e[1m519\e[0m\e[90mms\e[0m\e[A\e[46G
+\e[0G\e[K20/\e[1m91\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m416\e[0m/888\e[90mms; last:\e[0m \e[1m630\e[0m\e[90mms\e[0m\e[A\e[46G\e[31m⣿\e[0m
+\e[0G\e[K20/\e[1m92\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m420\e[0m/888\e[90mms; last:\e[0m \e[1m667\e[0m\e[90mms\e[0m\e[A\e[47G
+\e[0G\e[K20/\e[1m93\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m424\e[0m/888\e[90mms; last:\e[0m \e[1m704\e[0m\e[90mms\e[0m\e[A\e[47G\e[31m⣿\e[0m
+\e[0G\e[K20/\e[1m94\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m741\e[0m\e[90mms\e[0m\e[A\e[48G
+\e[0G\e[K20/\e[1m95\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m433\e[0m/888\e[90mms; last:\e[0m \e[1m778\e[0m\e[90mms\e[0m\e[A\e[48G\e[31m⣿\e[0m
+\e[0G\e[K20/\e[1m96\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m815\e[0m\e[90mms\e[0m\e[A\e[49G
+\e[0G\e[K20/\e[1m97\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m443\e[0m/888\e[90mms; last:\e[0m \e[1m852\e[0m\e[90mms\e[0m\e[A\e[49G\e[31m\e[1m!\e[0m
+\e[0G\e[K21/\e[1m98\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m443\e[0m/888\e[90mms; last:\e[0m \e[1m852\e[0m\e[90mms\e[0m\e[A\e[50G
+\e[0G\e[K22/\e[1m99\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m443\e[0m/888\e[90mms; last:\e[0m \e[1m852\e[0m\e[90mms\e[0m\e[A\e[50G\e[31m\e[1m!\e[0m
+\e[0G\e[K22/\e[1m100\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m63\e[0m\e[90mms\e[0m\e[A\e[51G
+\e[0G\e[K22/\e[1m101\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m100\e[0m\e[90mms\e[0m\e[A\e[51G\e[32m⣤\e[0m
+\e[0G\e[K22/\e[1m102\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m137\e[0m\e[90mms\e[0m\e[A\e[52G
+\e[0G\e[K22/\e[1m103\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m174\e[0m\e[90mms\e[0m\e[A\e[52G\e[33m⣶\e[0m
+\e[0G\e[K22/\e[1m104\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m424\e[0m/888\e[90mms; last:\e[0m \e[1m211\e[0m\e[90mms\e[0m\e[A\e[53G
+\e[0G\e[K22/\e[1m105\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m422\e[0m/888\e[90mms; last:\e[0m \e[1m248\e[0m\e[90mms\e[0m\e[A\e[53G\e[33m⣶\e[0m
+\e[0G\e[K22/\e[1m106\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m421\e[0m/888\e[90mms; last:\e[0m \e[1m285\e[0m\e[90mms\e[0m\e[A\e[54G
+\e[0G\e[K23/\e[1m107\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m421\e[0m/888\e[90mms; last:\e[0m \e[1m285\e[0m\e[90mms\e[0m\e[A\e[54G\e[31m\e[1m!\e[0m
+\e[0G\e[K24/\e[1m108\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m421\e[0m/888\e[90mms; last:\e[0m \e[1m285\e[0m\e[90mms\e[0m\e[A\e[55G
+\e[0G\e[K24/\e[1m109\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m420\e[0m/888\e[90mms; last:\e[0m \e[1m396\e[0m\e[90mms\e[0m\e[A\e[55G\e[31m⣾\e[0m
+\e[0G\e[K24/\e[1m110\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m420\e[0m/888\e[90mms; last:\e[0m \e[1m433\e[0m\e[90mms\e[0m\e[A\e[56G
+\e[0G\e[K24/\e[1m111\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m421\e[0m/888\e[90mms; last:\e[0m \e[1m470\e[0m\e[90mms\e[0m\e[A\e[56G\e[31m⣿\e[0m
+\e[0G\e[K24/\e[1m112\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m422\e[0m/888\e[90mms; last:\e[0m \e[1m507\e[0m\e[90mms\e[0m\e[A\e[57G
+\e[0G\e[K24/\e[1m113\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m423\e[0m/888\e[90mms; last:\e[0m \e[1m544\e[0m\e[90mms\e[0m\e[A\e[57G\e[31m⣿\e[0m
+\e[0G\e[K24/\e[1m114\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m425\e[0m/888\e[90mms; last:\e[0m \e[1m581\e[0m\e[90mms\e[0m\e[A\e[58G
+\e[0G\e[K24/\e[1m115\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m618\e[0m\e[90mms\e[0m\e[A\e[58G\e[31m\e[1m!\e[0m
+\e[0G\e[K25/\e[1m116\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m618\e[0m\e[90mms\e[0m\e[A\e[59G
+\e[0G\e[K26/\e[1m117\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m618\e[0m\e[90mms\e[0m\e[A\e[59G\e[31m\e[1m!\e[0m
+\e[0G\e[K26/\e[1m118\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m729\e[0m\e[90mms\e[0m\e[A\e[60G
+\e[0G\e[K26/\e[1m119\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m766\e[0m\e[90mms\e[0m\e[A\e[60G\e[31m⣿\e[0m
+\e[0G\e[K26/\e[1m120\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m803\e[0m\e[90mms\e[0m\e[A\e[61G
+\e[0G\e[K26/\e[1m121\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m442\e[0m/888\e[90mms; last:\e[0m \e[1m840\e[0m\e[90mms\e[0m\e[A\e[61G\e[31m⣿\e[0m
+\e[0G\e[K26/\e[1m122\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m447\e[0m/888\e[90mms; last:\e[0m \e[1m877\e[0m\e[90mms\e[0m\e[A\e[62G
+\e[0G\e[K26/\e[1m123\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m442\e[0m/888\e[90mms; last:\e[0m \e[1m14\e[0m\e[90mms\e[0m\e[A\e[62G\e[32m⣀\e[0m
+\e[0G\e[K26/\e[1m124\e[0m \e[90m(20%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m51\e[0m\e[90mms\e[0m\e[A\e[63G
+\e[0G\e[K27/\e[1m125\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m51\e[0m\e[90mms\e[0m\e[A\e[63G\e[31m\e[1m!\e[0m
+\e[0G\e[K28/\e[1m126\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m51\e[0m\e[90mms\e[0m\e[A\e[64G
+\e[0G\e[K28/\e[1m127\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m435\e[0m/888\e[90mms; last:\e[0m \e[1m162\e[0m\e[90mms\e[0m\e[A\e[64G\e[33m⣶\e[0m
+\e[0G\e[K28/\e[1m128\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m433\e[0m/888\e[90mms; last:\e[0m \e[1m199\e[0m\e[90mms\e[0m\e[A\e[65G
+\e[0G\e[K28/\e[1m129\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m431\e[0m/888\e[90mms; last:\e[0m \e[1m236\e[0m\e[90mms\e[0m\e[A\e[65G\e[33m⣶\e[0m
+\e[0G\e[K28/\e[1m130\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m273\e[0m\e[90mms\e[0m\e[A\e[66G
+\e[0G\e[K28/\e[1m131\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m310\e[0m\e[90mms\e[0m\e[A\e[66G\e[33m⣶\e[0m
+\e[0G\e[K28/\e[1m132\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m347\e[0m\e[90mms\e[0m\e[A\e[67G
+\e[0G\e[K28/\e[1m133\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m384\e[0m\e[90mms\e[0m\e[A\e[67G\e[31m\e[1m!\e[0m
+\e[0G\e[K29/\e[1m134\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m384\e[0m\e[90mms\e[0m\e[A\e[68G
+\e[0G\e[K30/\e[1m135\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m384\e[0m\e[90mms\e[0m\e[A\e[68G\e[31m\e[1m!\e[0m
+\e[0G\e[K30/\e[1m136\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m495\e[0m\e[90mms\e[0m\e[A\e[69G
+\e[0G\e[K30/\e[1m137\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m532\e[0m\e[90mms\e[0m\e[A\e[69G\e[31m⣿\e[0m
+\e[0G\e[K30/\e[1m138\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m569\e[0m\e[90mms\e[0m\e[A\e[70G
+\e[0G\e[K30/\e[1m139\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m432\e[0m/888\e[90mms; last:\e[0m \e[1m606\e[0m\e[90mms\e[0m\e[A\e[70G\e[31m⣿\e[0m
+\e[0G\e[K30/\e[1m140\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m643\e[0m\e[90mms\e[0m\e[A\e[71G
+\e[0G\e[K30/\e[1m141\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m436\e[0m/888\e[90mms; last:\e[0m \e[1m680\e[0m\e[90mms\e[0m\e[A\e[71G\e[31m⣿\e[0m
+\e[0G\e[K30/\e[1m142\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m717\e[0m\e[90mms\e[0m\e[A\e[72G
+\e[0G\e[K31/\e[1m143\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m717\e[0m\e[90mms\e[0m\e[A\e[72G\e[31m\e[1m!\e[0m
+\e[0G\e[K32/\e[1m144\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m717\e[0m\e[90mms\e[0m\e[A\e[73G
+\e[0G\e[K32/\e[1m145\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m442\e[0m/888\e[90mms; last:\e[0m \e[1m828\e[0m\e[90mms\e[0m\e[A\e[73G\e[31m⣿\e[0m
+\e[0G\e[K32/\e[1m146\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m446\e[0m/888\e[90mms; last:\e[0m \e[1m865\e[0m\e[90mms\e[0m\e[A\e[74G
+\e[0G\e[K32/\e[1m147\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m442\e[0m/888\e[90mms; last:\e[0m \e[1m2\e[0m\e[90mms\e[0m\e[A\e[74G\e[32m⣀\e[0m
+\e[0G\e[K32/\e[1m148\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m39\e[0m\e[90mms\e[0m\e[A\e[75G
+\e[0G\e[K32/\e[1m149\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m435\e[0m/888\e[90mms; last:\e[0m \e[1m76\e[0m\e[90mms\e[0m\e[A\e[75G\e[32m⣤\e[0m
+\e[0G\e[K32/\e[1m150\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m432\e[0m/888\e[90mms; last:\e[0m \e[1m113\e[0m\e[90mms\e[0m\e[A\e[76G
+\e[0G\e[K32/\e[1m151\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m150\e[0m\e[90mms\e[0m\e[A\e[76G\e[31m\e[1m!\e[0m
+\e[0G\e[K33/\e[1m152\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m150\e[0m\e[90mms\e[0m\e[A\e[77G
+\e[0G\e[K34/\e[1m153\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m150\e[0m\e[90mms\e[0m\e[A\e[77G\e[31m\e[1m!\e[0m
+\e[0G\e[K34/\e[1m154\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m261\e[0m\e[90mms\e[0m\e[A\e[78G
+\e[0G\e[K34/\e[1m155\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m298\e[0m\e[90mms\e[0m\e[A\e[78G\e[33m⣶\e[0m
+\e[0G\e[K34/\e[1m156\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m335\e[0m\e[90mms\e[0m\e[A\e[79G
+\e[0G\e[K34/\e[1m157\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m372\e[0m\e[90mms\e[0m\e[A\e[79G\e[31m⣾\e[0m\e[B
+\e[A\e[0G\e[K
+\e[0G\e[K34/\e[1m158\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m409\e[0m\e[90mms\e[0m\e[A\e[1G
+\e[0G\e[K34/\e[1m159\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m446\e[0m\e[90mms\e[0m\e[A\e[1G\e[31m⣿\e[0m
+\e[0G\e[K34/\e[1m160\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m483\e[0m\e[90mms\e[0m\e[A\e[2G
+\e[0G\e[K35/\e[1m161\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m483\e[0m\e[90mms\e[0m\e[A\e[2G\e[31m\e[1m!\e[0m
+\e[0G\e[K36/\e[1m162\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m483\e[0m\e[90mms\e[0m\e[A\e[3G
+\e[0G\e[K36/\e[1m163\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m594\e[0m\e[90mms\e[0m\e[A\e[3G\e[31m⣿\e[0m
+\e[0G\e[K36/\e[1m164\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m631\e[0m\e[90mms\e[0m\e[A\e[4G
+\e[0G\e[K36/\e[1m165\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m431\e[0m/888\e[90mms; last:\e[0m \e[1m668\e[0m\e[90mms\e[0m\e[A\e[4G\e[31m⣿\e[0m
+\e[0G\e[K36/\e[1m166\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m705\e[0m\e[90mms\e[0m\e[A\e[5G
+\e[0G\e[K36/\e[1m167\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m436\e[0m/888\e[90mms; last:\e[0m \e[1m742\e[0m\e[90mms\e[0m\e[A\e[5G\e[31m⣿\e[0m
+\e[0G\e[K36/\e[1m168\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m439\e[0m/888\e[90mms; last:\e[0m \e[1m779\e[0m\e[90mms\e[0m\e[A\e[6G
+\e[0G\e[K36/\e[1m169\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m441\e[0m/888\e[90mms; last:\e[0m \e[1m816\e[0m\e[90mms\e[0m\e[A\e[6G\e[31m\e[1m!\e[0m
+\e[0G\e[K37/\e[1m170\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m441\e[0m/888\e[90mms; last:\e[0m \e[1m816\e[0m\e[90mms\e[0m\e[A\e[7G
+\e[0G\e[K38/\e[1m171\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m441\e[0m/888\e[90mms; last:\e[0m \e[1m816\e[0m\e[90mms\e[0m\e[A\e[7G\e[31m\e[1m!\e[0m
+\e[0G\e[K38/\e[1m172\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m438\e[0m/888\e[90mms; last:\e[0m \e[1m27\e[0m\e[90mms\e[0m\e[A\e[8G
+\e[0G\e[K38/\e[1m173\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m435\e[0m/888\e[90mms; last:\e[0m \e[1m64\e[0m\e[90mms\e[0m\e[A\e[8G\e[32m⣠\e[0m
+\e[0G\e[K38/\e[1m174\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m433\e[0m/888\e[90mms; last:\e[0m \e[1m101\e[0m\e[90mms\e[0m\e[A\e[9G
+\e[0G\e[K38/\e[1m175\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m431\e[0m/888\e[90mms; last:\e[0m \e[1m138\e[0m\e[90mms\e[0m\e[A\e[9G\e[33m⣴\e[0m
+\e[0G\e[K38/\e[1m176\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m429\e[0m/888\e[90mms; last:\e[0m \e[1m175\e[0m\e[90mms\e[0m\e[A\e[10G
+\e[0G\e[K38/\e[1m177\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m212\e[0m\e[90mms\e[0m\e[A\e[10G\e[33m⣶\e[0m
+\e[0G\e[K38/\e[1m178\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m249\e[0m\e[90mms\e[0m\e[A\e[11G
+\e[0G\e[K39/\e[1m179\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m249\e[0m\e[90mms\e[0m\e[A\e[11G\e[31m\e[1m!\e[0m
+\e[0G\e[K40/\e[1m180\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m249\e[0m\e[90mms\e[0m\e[A\e[12G
+\e[0G\e[K40/\e[1m181\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m360\e[0m\e[90mms\e[0m\e[A\e[12G\e[33m⣶\e[0m
+\e[0G\e[K40/\e[1m182\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m425\e[0m/888\e[90mms; last:\e[0m \e[1m397\e[0m\e[90mms\e[0m\e[A\e[13G
+\e[0G\e[K40/\e[1m183\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m434\e[0m\e[90mms\e[0m\e[A\e[13G\e[31m⣿\e[0m
+\e[0G\e[K40/\e[1m184\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m471\e[0m\e[90mms\e[0m\e[A\e[14G
+\e[0G\e[K40/\e[1m185\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m426\e[0m/888\e[90mms; last:\e[0m \e[1m508\e[0m\e[90mms\e[0m\e[A\e[14G\e[31m⣿\e[0m
+\e[0G\e[K40/\e[1m186\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m427\e[0m/888\e[90mms; last:\e[0m \e[1m545\e[0m\e[90mms\e[0m\e[A\e[15G
+\e[0G\e[K40/\e[1m187\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m582\e[0m\e[90mms\e[0m\e[A\e[15G\e[31m\e[1m!\e[0m
+\e[0G\e[K41/\e[1m188\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m582\e[0m\e[90mms\e[0m\e[A\e[16G
+\e[0G\e[K42/\e[1m189\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m428\e[0m/888\e[90mms; last:\e[0m \e[1m582\e[0m\e[90mms\e[0m\e[A\e[16G\e[31m\e[1m!\e[0m
+\e[0G\e[K42/\e[1m190\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m430\e[0m/888\e[90mms; last:\e[0m \e[1m693\e[0m\e[90mms\e[0m\e[A\e[17G
+\e[0G\e[K42/\e[1m191\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m432\e[0m/888\e[90mms; last:\e[0m \e[1m730\e[0m\e[90mms\e[0m\e[A\e[17G\e[31m⣿\e[0m
+\e[0G\e[K42/\e[1m192\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m767\e[0m\e[90mms\e[0m\e[A\e[18G
+\e[0G\e[K42/\e[1m193\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m437\e[0m/888\e[90mms; last:\e[0m \e[1m804\e[0m\e[90mms\e[0m\e[A\e[18G\e[31m⣿\e[0m
+\e[0G\e[K42/\e[1m194\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m439\e[0m/888\e[90mms; last:\e[0m \e[1m841\e[0m\e[90mms\e[0m\e[A\e[19G
+\e[0G\e[K42/\e[1m195\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m442\e[0m/888\e[90mms; last:\e[0m \e[1m878\e[0m\e[90mms\e[0m\e[A\e[19G\e[31m⣇\e[0m
+\e[0G\e[K42/\e[1m196\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m439\e[0m/888\e[90mms; last:\e[0m \e[1m15\e[0m\e[90mms\e[0m\e[A\e[20G
+\e[0G\e[K43/\e[1m197\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m439\e[0m/888\e[90mms; last:\e[0m \e[1m15\e[0m\e[90mms\e[0m\e[A\e[20G\e[31m\e[1m!\e[0m
+\e[0G\e[K44/\e[1m198\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m439\e[0m/888\e[90mms; last:\e[0m \e[1m15\e[0m\e[90mms\e[0m\e[A\e[21G
+\e[0G\e[K44/\e[1m199\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m437\e[0m/888\e[90mms; last:\e[0m \e[1m126\e[0m\e[90mms\e[0m\e[A\e[21G\e[33m⣴\e[0m
+\e[0G\e[K44/\e[1m200\e[0m \e[90m(22%) lost;\e[0m 0/\e[1m436\e[0m/888\e[90mms; last:\e[0m \e[1m163\e[0m\e[90mms\e[0m\e[A\e[22G
+\e[0G\e[K44/\e[1m201\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m200\e[0m\e[90mms\e[0m\e[A\e[22G\e[31m⣿\e[0m\e[31m\e[1m!\e[0m\e[31m⣿\e[0m\e[31m⣿\e[0m\e[31m⣿\e[0m\e[31m\e[1m!\e[0m\e[31m\e[1m!\e[0m\e[32m⣠\e[0m\e[33m⣴\e[0m\e[33m⣶\e[0m\e[31m\e[1m!\e[0m\e[33m⣶\e[0m\e[31m⣿\e[0m\e[31m⣿\e[0m\e[31m\e[1m!\e[0m\e[31m\e[1m!\e[0m\e[31m⣿\e[0m\e[31m⣿\e[0m\e[31m⣇\e[0m\e[31m\e[1m!\e[0m\e[33m⣴\e[0m
+\e[0G\e[K44/\e[1m201\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m200\e[0m\e[90mms\e[0m\e[A\e[22G\e[33m⡆\e[0m
+\e[0G\e[K44/\e[1m201\e[0m \e[90m(21%) lost;\e[0m 0/\e[1m434\e[0m/888\e[90mms; last:\e[0m \e[1m200\e[0m\e[90mms\e[0m\e[A\e[23G
+
+\e[90m--- example.com hp statistics ---\e[0m
+201 requests, 157 ok, 44 failed, 21% loss
+round-trip min/avg/max = 0/434/888 ms
+\e[90mtimeline:\e[0m
+  Jan 02 03:04:05  \e[32mUP  \e[0m   4m40s (7 ok)
+  Jan 02 03:08:45  \e[31mDOWN\e[0m   1m20s (2 lost)
+  Jan 02 03:10:05  \e[32mUP  \e[0m   4m40s (7 ok)
+  Jan 02 03:14:45  \e[31mDOWN\e[0m   1m20s (2 lost)
+  Jan 02 03:16:05  \e[32mUP  \e[0m   4m40s (7 ok)
+  \e[90m... 35 more ...\e[0m
+  Jan 02 05:04:05  \e[32mUP  \e[0m   4m40s (7 ok)
+  Jan 02 05:08:45  \e[31mDOWN\e[0m   1m20s (2 lost)
+  Jan 02 05:10:05  \e[32mUP  \e[0m   4m40s (7 ok)
+  Jan 02 05:14:45  \e[31mDOWN\e[0m   1m20s (2 lost)
+  Jan 02 05:16:05  \e[32mUP  \e[0m  \e[90m← active\e[0m

@@ -1,0 +1,9 @@
+HittyPing (vX) 127.0.0.1:1 (HTTP/1.1)
+DATE HH:MM:SS  lost
+DATE HH:MM:SS  lost
+DATE HH:MM:SS  lost
+
+--- 127.0.0.1:1 hp statistics ---
+3 requests, 0 ok, 3 failed, 100% loss
+timeline:
+  HH:MM:SS  DOWN  ← active
