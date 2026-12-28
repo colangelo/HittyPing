@@ -3,42 +3,33 @@
 package main
 
 import (
-	"syscall"
-	"unsafe"
+	"os"
+
+	"golang.org/x/sys/windows"
 )
-
-var (
-	kernel32                       = syscall.NewLazyDLL("kernel32.dll")
-	procGetConsoleScreenBufferInfo = kernel32.NewProc("GetConsoleScreenBufferInfo")
-)
-
-type coord struct {
-	x, y int16
-}
-
-type smallRect struct {
-	left, top, right, bottom int16
-}
-
-type consoleScreenBufferInfo struct {
-	size              coord
-	cursorPosition    coord
-	attributes        uint16
-	window            smallRect
-	maximumWindowSize coord
-}
 
 // terminalWidth returns the columns of the console on stdout. ok is false when
 // stdout is not a console.
 func terminalWidth() (cols int, ok bool) {
-	var info consoleScreenBufferInfo
-	handle, err := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE)
-	if err != nil {
+	var info windows.ConsoleScreenBufferInfo
+	if err := windows.GetConsoleScreenBufferInfo(windows.Handle(os.Stdout.Fd()), &info); err != nil {
 		return 0, false
 	}
-	r, _, _ := procGetConsoleScreenBufferInfo.Call(uintptr(handle), uintptr(unsafe.Pointer(&info)))
-	if r == 0 {
-		return 0, false
+	return int(info.Window.Right - info.Window.Left + 1), true
+}
+
+// enableEscapeCodes makes the console on stdout act on colors and cursor codes.
+// It does not do so by itself for every program. ok is false on a Windows that
+// cannot (before Windows 10).
+func enableEscapeCodes() (restore func(), ok bool) {
+	console := windows.Handle(os.Stdout.Fd())
+	var before uint32
+	if err := windows.GetConsoleMode(console, &before); err != nil {
+		return func() {}, false
 	}
-	return int(info.window.right - info.window.left + 1), true
+	mode := before | windows.ENABLE_PROCESSED_OUTPUT | windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING
+	if err := windows.SetConsoleMode(console, mode); err != nil {
+		return func() {}, false
+	}
+	return func() { _ = windows.SetConsoleMode(console, before) }, true
 }

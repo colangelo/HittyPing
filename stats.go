@@ -15,6 +15,8 @@ type stats struct {
 	min           time.Duration
 	max           time.Duration
 	last          time.Duration
+	timing        timing        // the sum over all answers
+	showTiming    bool          // --timing
 	blocks        []string      // cells of the current bar row, and those not printed yet
 	col           int           // current column position on bar line
 	lastPrinted   int           // last block index printed
@@ -59,6 +61,7 @@ func recordResult(s *stats, r result) {
 		s.count++
 		s.total += r.rtt
 		s.last = r.rtt
+		s.timing.add(r.timing)
 		s.min = min(s.min, r.rtt)
 		s.max = max(s.max, r.rtt)
 	}

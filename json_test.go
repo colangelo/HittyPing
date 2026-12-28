@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -50,6 +51,15 @@ func readJSON(t *testing.T, stdout string) (requests []jsonRequest, summary json
 		}
 		if r.MS != nil {
 			ok++
+			sum := 0.0
+			for _, part := range []*float64{r.DNS, r.Connect, r.TLS, r.First} {
+				if part != nil {
+					sum += *part
+				}
+			}
+			if math.Abs(sum-*r.MS) > 0.01 || r.First == nil {
+				t.Errorf("line %q: the parts add up to %.3f", line, sum)
+			}
 		}
 		requests = append(requests, r)
 	}
@@ -118,7 +128,7 @@ func TestJSON(t *testing.T) {
 			if s.LossPercent != 25 || len(s.Periods) != 3 || s.Target != addr {
 				t.Errorf("summary %+v; want 25%% loss and 3 periods", s)
 			}
-			if *s.MinMS > *s.AvgMS || *s.AvgMS > *s.MaxMS || *s.MinMS <= 0 {
+			if *s.MinMS > *s.AvgMS || *s.AvgMS > *s.MaxMS || (*s.MinMS <= 0 && clockTick() == 0) {
 				t.Errorf("min/avg/max = %v/%v/%v", *s.MinMS, *s.AvgMS, *s.MaxMS)
 			}
 		})
@@ -244,8 +254,8 @@ func TestFailureKinds(t *testing.T) {
 			if h, ok := c.Transport.(io.Closer); ok {
 				defer func() { _ = h.Close() }()
 			}
-			_, _, err := measureRTT(c, getURLForProto(tc.addr, tc.proto), tc.proto)
-			wantFailure(t, err, tc.kind)
+			r := measureRTT(c, getURLForProto(tc.addr, tc.proto), tc.proto)
+			wantFailure(t, r.err, tc.kind)
 		})
 	}
 
@@ -262,8 +272,8 @@ func TestFailureKinds(t *testing.T) {
 			dial := func(context.Context, string, string) (net.Conn, error) {
 				return nil, &net.OpError{Op: "dial", Net: "tcp", Err: tc.err}
 			}
-			_, _, err := measureRTT(&http.Client{Transport: &http.Transport{DialContext: dial}}, "http://a.test", protoHTTP1)
-			wantFailure(t, err, tc.kind)
+			r := measureRTT(&http.Client{Transport: &http.Transport{DialContext: dial}}, "http://a.test", protoHTTP1)
+			wantFailure(t, r.err, tc.kind)
 		})
 	}
 }

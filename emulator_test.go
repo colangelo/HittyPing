@@ -73,14 +73,6 @@ func (e *emulator) put(r rune) {
 	}
 }
 
-// resize cuts or pads the rows, as xterm does. (Other terminals wrap them anew.)
-func (e *emulator) resize(w int) {
-	for i, row := range e.rows {
-		e.rows[i] = append(row, blankRow(max(0, w-e.w))...)[:w]
-	}
-	e.w, e.col, e.wrapNext = w, min(e.col, w-1), false
-}
-
 func (e *emulator) write(out string) {
 	for len(out) > 0 {
 		if strings.HasPrefix(out, "\033[") {

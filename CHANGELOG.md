@@ -2,6 +2,17 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.14.0] - 2026-12-28
+
+### Added
+
+- `--timing` shows in the summary where the time goes, on average: DNS, connect, TLS and first byte. With `-3` connect and TLS are one step, the QUIC handshake
+- `--json` has these parts for each answered request
+
+### Fixed
+
+- On Windows hp asks the console to act on colors and cursor codes, and puts the setting back at the end. Where the console cannot, hp writes lines, as into a pipe
+
 ## [0.13.0] - 2026-12-28
 
 ### Added

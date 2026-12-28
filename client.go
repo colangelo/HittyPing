@@ -29,36 +29,32 @@ var protoNames = map[int]string{
 // and returns the first one that answers, or current when none does.
 func lowerWorkingProto(name string, current, minProto int, timeout time.Duration, insecure bool) int {
 	for p := current - 1; p >= minProto; p-- {
-		if _, _, err := measureRTT(createClient(p, timeout, insecure), getURLForProto(name, p), p); err == nil {
+		if r := measureRTT(createClient(p, timeout, insecure), getURLForProto(name, p), p); r.err == nil {
 			return p
 		}
 	}
 	return current
 }
 
-// measureRTT sends one request. An error is always a *failure.
-func measureRTT(client *http.Client, url string, protoLevel int) (rtt time.Duration, status int, err error) {
-	var steps steps
+// measureRTT sends one request. The error of a result is always a *failure.
+func measureRTT(client *http.Client, url string, protoLevel int) result {
+	steps := startSteps()
 	req, err := http.NewRequestWithContext(steps.trace(), "HEAD", url, nil)
 	if err != nil {
-		return 0, 0, &failure{failOther, err}
+		return result{err: &failure{failOther, err}}
 	}
-
-	start := time.Now()
 	resp, err := client.Do(req)
-	elapsed := time.Since(start)
-
+	rtt := steps.elapsed()
 	if err != nil {
-		return 0, 0, steps.failure(err)
+		return result{err: steps.failure(err)}
 	}
 	_ = resp.Body.Close()
 
 	// Check HTTP/2 requirement
 	if protoLevel == protoHTTP2 && resp.Proto != "HTTP/2.0" {
-		return 0, 0, &failure{failProtocol, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)}
+		return result{err: &failure{failProtocol, fmt.Errorf("HTTP/2 not negotiated (got %s)", resp.Proto)}}
 	}
-
-	return elapsed, resp.StatusCode, nil
+	return result{rtt: rtt, status: resp.StatusCode, timing: steps.timing(rtt, protoLevel)}
 }
 
 // hostname strips the port and IPv6 brackets from a target, leaving the

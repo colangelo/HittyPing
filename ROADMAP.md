@@ -43,9 +43,9 @@ cloudflare.com [104.16.132.229]
   - [x] `-Q/--silent` to hide header + legend + final stats (pure bar output)
   - [x] `-b/--braille` for braille character visualization (2x density)
 - [x] `-j/--jitter` flag to add random variation to interval (anti-fingerprinting)
-- [ ] DNS resolution timing breakdown (separate from HTTP RTT)
-- [ ] TCP connection timing vs TLS handshake vs HTTP response
-- [ ] JSON output mode for scripting
+- [x] DNS resolution timing breakdown (separate from HTTP RTT)
+- [x] TCP connection timing vs TLS handshake vs HTTP response
+- [x] JSON output mode for scripting
 - [ ] Configuration file support (~/.config/hp.toml)
 
 ### TUI Evolution (Bubble Tea)

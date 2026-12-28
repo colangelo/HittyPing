@@ -62,7 +62,7 @@ func TestHTTP2_OneConnectionPerRequest(t *testing.T) {
 	}
 	_, times, _ := strings.Cut(stdout, "round-trip min/avg/max = ")
 	var fastest int64
-	if _, err := fmt.Sscanf(times, "%d/", &fastest); err != nil || fastest < setupTime.Milliseconds() {
+	if _, err := fmt.Sscanf(times, "%d/", &fastest); err != nil || fastest < (setupTime-clockTick()).Milliseconds() {
 		t.Errorf("fastest answer %d ms (%v); want at least the %v of a connection setup", fastest, err, setupTime)
 	}
 }

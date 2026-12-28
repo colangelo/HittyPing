@@ -35,11 +35,13 @@ func TestMaxLoss(t *testing.T) {
 			})
 			args := append(strings.Fields(tc.flags), "-1", "-c", "4", "-i", "10ms", addr)
 			for name, run := range map[string]func(*testing.T, []string, ...string) (string, string, int){"pipe": runHP, "terminal": runHPInTerminal} {
-				n.Store(0)
-				stdout, stderr, code := run(t, nil, args...)
-				if code != tc.code || stderr != "" {
-					t.Errorf("%s: exit %d, stderr %q; want exit %d. Output:\n%s", name, code, stderr, tc.code, stdout)
-				}
+				t.Run(name, func(t *testing.T) {
+					n.Store(0)
+					stdout, stderr, code := run(t, nil, args...)
+					if code != tc.code || stderr != "" {
+						t.Errorf("exit %d, stderr %q; want exit %d. Output:\n%s", code, stderr, tc.code, stdout)
+					}
+				})
 			}
 		})
 	}

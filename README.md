@@ -149,11 +149,19 @@ For programs, `--json` writes one JSON object per request and a last one with th
 
 ```console
 $ hp --json -c 1 cloudflare.com
-{"type":"request","target":"cloudflare.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200}
+{"type":"request","target":"cloudflare.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200,"dns_ms":0.912,"connect_ms":5.105,"tls_ms":9.87,"first_byte_ms":5.55}
 {"type":"summary","target":"cloudflare.com","requests":1,"ok":1,"failed":0,"loss_percent":0,"min_ms":21.437,"avg_ms":21.437,"max_ms":21.437,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":1}]}
 ```
 
 `status` is the HTTP status: any answer counts as ok, also a 503. A lost request has `error` in place of `ms` and `status`: `timeout`, `refused`, `dns`, `tls`, `protocol` or `other`. All fields are in the [agent skill](skills/hp/SKILL.md), which `hp --skill` prints.
+
+A slow host or a slow handshake? `--timing` adds the average of each step to the summary, and `--json` has the steps of every request:
+
+```console
+$ hp -c 10 --timing cloudflare.com | tail -2
+round-trip min/avg/max = 21/22/24 ms
+average dns/connect/tls/first byte = 1.0/5.3/10.5/6.0 ms
+```
 
 hp exits with 0 when a run ends, whatever was lost. With `--max-loss` it exits with 3 when more than that percentage was lost:
 
@@ -188,6 +196,7 @@ On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without co
 | `-D` | `--downgrade-insecure` | | false | Auto-downgrade including plain HTTP |
 | | `--json` | | false | Write JSON Lines: one object per request, then the summary |
 | | `--max-loss` | | 100 | Exit with 3 when more than this percentage of the requests was lost |
+| | `--timing` | | false | Show in the summary where the time goes: DNS, connect, TLS, first byte |
 | `-v` | `--version` | | | Show version |
 | | `--skill` | | | Print the agent skill (how an AI agent should run and read hp) |
 | `-h` | `--help` | | | Show help |

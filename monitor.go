@@ -29,7 +29,7 @@ func newMonitor(o *options, t *target, v view) *monitor {
 		o:      o,
 		target: t,
 		client: createClient(t.proto, *o.timeout, *o.insecure),
-		stats:  &stats{min: time.Hour, braille: *o.useBraille},
+		stats:  &stats{min: time.Hour, braille: *o.useBraille, showTiming: *o.timing},
 		view:   v,
 		sigCh:  make(chan os.Signal, 8),
 	}
@@ -88,8 +88,9 @@ func (m *monitor) prepare() func() result {
 		if t, ok := c.Transport.(io.Closer); ok {
 			defer func() { _ = t.Close() }()
 		}
-		rtt, status, err := measureRTT(c, u, p)
-		return result{sentAt: sentAt, proto: p, rtt: rtt, status: status, err: err}
+		r := measureRTT(c, u, p)
+		r.sentAt, r.proto = sentAt, p
+		return r
 	}
 }
 
