@@ -21,9 +21,11 @@ hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
 ```
 
 - The argument is a host, an IP or `host:port`; IPv6 is bracketed for you. No argument means `1.1.1.1`. More than one
-  target is an error (exit 1): run one hp per host. A leading
-  `https://` or `http://` is stripped and the scheme comes from the flags, so `hp http://x` still uses HTTPS: pass `-1`
-  for plain HTTP. A path (`example.com/health`) is not supported: hp reads it as part of the host name and exits 1.
+  target is an error (exit 1): run one hp per host.
+- A path and a query are sent as given, for one endpoint of an API: `hp 'example.com/health?full=1'` (quote a `?` or `&`
+  for the shell). hp sends HEAD, and any answer counts as ok, a 404 or 503 too: `--json` has the `status`.
+- The scheme comes from the flags. A leading `https://` is fine; `http://` needs `-1` and is refused without it (exit 1).
+  A user name or password in the target is refused too. (Up to 0.12 hp took no path, and used HTTPS for `http://x`.)
 - Exit code: `0` when the run ends, also at 100% loss unless `--max-loss` is given. `1` for a value hp refuses or a host
   that does not resolve, `2` for a flag it cannot parse (`-c ten`, an unknown flag): then nothing was sent. `3` when more
   was lost than `--max-loss` allows.
@@ -71,8 +73,8 @@ on a terminal too. Field names and values below stay as they are; new fields and
 
 ```console
 $ hp --json -c 3 example.com
-{"type":"request","target":"example.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437}
-{"type":"request","target":"example.com","time":"2026-12-28T10:02:24.120+01:00","protocol":"HTTPS","ms":24.02}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200}
+{"type":"request","target":"example.com","time":"2026-12-28T10:02:24.120+01:00","protocol":"HTTPS","ms":24.02,"status":200}
 {"type":"request","target":"example.com","time":"2026-12-28T10:02:25.120+01:00","protocol":"HTTPS","error":"timeout","message":"context deadline exceeded"}
 {"type":"summary","target":"example.com","requests":3,"ok":2,"failed":1,"loss_percent":33.33,"min_ms":21.437,"avg_ms":22.729,"max_ms":24.02,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":2},{"state":"down","start":"2026-12-28T10:02:25.120+01:00","requests":1}]}
 ```
@@ -80,10 +82,11 @@ $ hp --json -c 3 example.com
 | Field | In | Meaning |
 |---|---|---|
 | `type` | both | `request` or `summary` |
-| `target` | both | the host, with its port if one was given |
+| `target` | both | the target without its scheme: the host, and the port, path and query if given |
 | `time` | request | when it was sent |
 | `protocol` | request | `HTTPS`, `HTTP/1.1` (`-1`), `HTTP/2` (`-2`) or `HTTP/3` (`-3`); changes after a downgrade |
 | `ms` | request | how long the answer took; only when it was answered |
+| `status` | request | the HTTP status of the answer, a number; only when it was answered |
 | `error` | request | the kind of failure, see below; only when it was lost |
 | `message` | request | the error in words, for people: the text may change; only when it was lost |
 | `requests`, `ok`, `failed` | summary | counts |

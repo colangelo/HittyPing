@@ -111,8 +111,8 @@ func TestRecordResult_PeriodStartsAtSendTime(t *testing.T) {
 	if s.currentPeriod == nil || !s.currentPeriod.start.Equal(sent) {
 		t.Fatalf("DOWN period start = %v; want the send time %v", s.currentPeriod, sent)
 	}
-	if s.failures != 1 || len(s.blocks) != 1 {
-		t.Errorf("failures=%d blocks=%d; want 1 and 1", s.failures, len(s.blocks))
+	if s.failures != 1 {
+		t.Errorf("failures=%d; want 1", s.failures)
 	}
 }
 

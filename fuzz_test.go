@@ -2,6 +2,7 @@ package main
 
 import (
 	"net"
+	"net/http"
 	"regexp"
 	"strings"
 	"testing"
@@ -31,6 +32,34 @@ func FuzzTruncateToWidth(f *testing.F) {
 		}
 		if len(ansiEscape.ReplaceAllString(s, "")) <= w && got != s {
 			t.Fatalf("truncateToWidth(%q, %d) = %q; input fits and must come back unchanged", s, w, got)
+		}
+	})
+}
+
+func FuzzParseTarget(f *testing.F) {
+	for _, tc := range targetTests {
+		f.Add(tc.arg)
+	}
+	f.Fuzz(func(t *testing.T, arg string) {
+		host, path, err := parseTarget(arg, protoHTTP1)
+		if err != nil {
+			return
+		}
+		name := (&target{host: host, path: path}).name()
+		// The name goes into the header, the logs and the request line.
+		if strings.ContainsFunc(path, func(r rune) bool { return r <= ' ' || r == 0x7f || r == '#' }) || strings.ContainsAny(host, "/?#@ \n\x1b") {
+			t.Fatalf("parseTarget(%q) = %q, %q; with a character that does not belong there", arg, host, path)
+		}
+		req, err := http.NewRequest("HEAD", getURLForProto(name, protoHTTP1), nil)
+		if err != nil {
+			t.Fatalf("parseTarget(%q) = %q, %q; no request can be made: %v", arg, host, path, err)
+		}
+		if req.URL.User != nil || req.URL.Hostname() == "" {
+			t.Fatalf("parseTarget(%q) = %q, %q; URL %v", arg, host, path, req.URL)
+		}
+		// What hp shows can be given to hp again.
+		if h, p, err := parseTarget(name, protoHTTP1); h != host || p != path || err != nil {
+			t.Fatalf("%q gives %q, and that gives %q, %q, %v", arg, name, h, p, err)
 		}
 	})
 }

@@ -244,9 +244,9 @@ func printHeader(t *target) {
 func printTarget(t *target) {
 	// A downgrade to plain HTTP can change the proxy: no IP of ours then.
 	if t.ip != "" && !viaProxy(t.url()) {
-		fmt.Printf("%sHittyPing (v%s) %s%s%s [%s%s%s] (%s)%s\n", gray, version, reset+bold, t.host, reset+gray, reset, t.ip, gray, protoNames[t.proto], reset)
+		fmt.Printf("%sHittyPing (v%s) %s%s%s [%s%s%s] (%s)%s\n", gray, version, reset+bold, t.name(), reset+gray, reset, t.ip, gray, protoNames[t.proto], reset)
 	} else {
-		fmt.Printf("%sHittyPing (v%s) %s%s %s(%s)%s\n", gray, version, reset+bold, t.host, reset+gray, protoNames[t.proto], reset)
+		fmt.Printf("%sHittyPing (v%s) %s%s %s(%s)%s\n", gray, version, reset+bold, t.name(), reset+gray, protoNames[t.proto], reset)
 	}
 }
 
@@ -291,6 +291,9 @@ func startRow(s *stats) {
 	// Move to stats line, print newline to scroll, move back up, clear line
 	fmt.Print(down + "\n" + up + col0 + clearLn)
 	s.col = 0
+	// The full row is never drawn again, and a run may last for weeks.
+	s.blocks = append(s.blocks[:0], s.blocks[s.lastPrinted:]...)
+	s.lastPrinted = 0
 }
 
 // redrawDisplay reprints the visible bar tail and stats from scratch.

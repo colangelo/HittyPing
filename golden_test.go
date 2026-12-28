@@ -146,6 +146,7 @@ func drawScript(braille bool, n int) {
 			r = result{sentAt: r.sentAt, err: errors.New("lost")}
 		}
 		recordResult(s, r)
+		addCell(s, r)
 		printDisplay(s)
 	}
 	redrawDisplay(s)

@@ -40,6 +40,7 @@ lint:
 fuzz:
     go test -run '^$' -fuzz '^FuzzTruncateToWidth$' -fuzztime 30s .
     go test -run '^$' -fuzz '^FuzzHostname$' -fuzztime 30s .
+    go test -run '^$' -fuzz '^FuzzParseTarget$' -fuzztime 30s .
 
 # Run vulnerability check
 vuln:

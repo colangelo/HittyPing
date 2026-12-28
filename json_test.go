@@ -45,8 +45,8 @@ func readJSON(t *testing.T, stdout string) (requests []jsonRequest, summary json
 		if _, err := time.Parse(time.RFC3339, r.Time); err != nil || r.Type != "request" || r.Target == "" || r.Protocol == "" {
 			t.Errorf("request line %q: %v", line, err)
 		}
-		if answered := r.MS != nil; answered == (r.Error != "") || answered == (r.Message != "") {
-			t.Errorf("line %q; want ms, or else error and message", line)
+		if answered := r.MS != nil; answered == (r.Error != "") || answered == (r.Message != "") || answered != (r.Status != 0) {
+			t.Errorf("line %q; want ms and status, or else error and message", line)
 		}
 		if r.MS != nil {
 			ok++
@@ -244,7 +244,7 @@ func TestFailureKinds(t *testing.T) {
 			if h, ok := c.Transport.(io.Closer); ok {
 				defer func() { _ = h.Close() }()
 			}
-			_, err := measureRTT(c, getURLForProto(tc.addr, tc.proto), tc.proto)
+			_, _, err := measureRTT(c, getURLForProto(tc.addr, tc.proto), tc.proto)
 			wantFailure(t, err, tc.kind)
 		})
 	}
@@ -262,7 +262,7 @@ func TestFailureKinds(t *testing.T) {
 			dial := func(context.Context, string, string) (net.Conn, error) {
 				return nil, &net.OpError{Op: "dial", Net: "tcp", Err: tc.err}
 			}
-			_, err := measureRTT(&http.Client{Transport: &http.Transport{DialContext: dial}}, "http://a.test", protoHTTP1)
+			_, _, err := measureRTT(&http.Client{Transport: &http.Transport{DialContext: dial}}, "http://a.test", protoHTTP1)
 			wantFailure(t, err, tc.kind)
 		})
 	}

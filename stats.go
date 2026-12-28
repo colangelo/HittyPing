@@ -15,7 +15,7 @@ type stats struct {
 	min           time.Duration
 	max           time.Duration
 	last          time.Duration
-	blocks        []string      // individual blocks for proper width handling
+	blocks        []string      // cells of the current bar row, and those not printed yet
 	col           int           // current column position on bar line
 	lastPrinted   int           // last block index printed
 	braille       bool          // braille mode enabled
@@ -51,21 +51,26 @@ func recordPeriod(s *stats, up bool, at time.Time) {
 	s.currentPeriod = &period{up: up, start: at, count: 1}
 }
 
-// recordResult adds a finished request to the stats, the timeline and the bar.
+// recordResult adds a finished request to the stats and the timeline.
 func recordResult(s *stats, r result) {
-	rtt := r.rtt
 	if r.err != nil {
 		s.failures++
-		rtt = -1
 	} else {
 		s.count++
-		s.total += rtt
-		s.last = rtt
-		s.min = min(s.min, rtt)
-		s.max = max(s.max, rtt)
+		s.total += r.rtt
+		s.last = r.rtt
+		s.min = min(s.min, r.rtt)
+		s.max = max(s.max, r.rtt)
 	}
 	recordPeriod(s, r.err == nil, r.sentAt)
+}
 
+// addCell adds a finished request to the bar. Only the live bar has cells.
+func addCell(s *stats, r result) {
+	rtt := r.rtt
+	if r.err != nil {
+		rtt = -1
+	}
 	switch {
 	case s.braille && s.hasPending:
 		s.blocks = append(s.blocks, getBrailleChar(s.pendingRTT, rtt))

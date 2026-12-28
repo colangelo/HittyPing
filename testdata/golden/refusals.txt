@@ -61,5 +61,5 @@ stderr: ""
 $ hp ''
 exit 1
 stdout: ""
-stderr: "Error: cannot resolve : lookup : no such host\n"
+stderr: "Error: no host in the target \"\"\n"
 

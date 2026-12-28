@@ -759,7 +759,7 @@ func TestFlushPending_OddBrailleRunDrawsEveryRequest(t *testing.T) {
 				withFailStyle(tc.style, func() {
 					s := &stats{min: time.Hour, braille: true}
 					for _, r := range tc.runs {
-						recordResult(s, r)
+						addCell(s, r)
 					}
 					flushPending(s)
 					if len(s.blocks) != 2 {
@@ -782,8 +782,8 @@ func TestFlushPending_EvenRunAndBlockModeUnchanged(t *testing.T) {
 	ok := result{rtt: 50 * time.Millisecond}
 	for _, braille := range []bool{true, false} {
 		s := &stats{min: time.Hour, braille: braille}
-		recordResult(s, ok)
-		recordResult(s, ok)
+		addCell(s, ok)
+		addCell(s, ok)
 		before := len(s.blocks)
 		flushPending(s)
 		if len(s.blocks) != before {

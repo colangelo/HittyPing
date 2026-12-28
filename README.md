@@ -77,6 +77,7 @@ go build -o hp .
 ```bash
 hp                              # Default: https://1.1.1.1
 hp dns.google                   # Custom target (https:// auto-added)
+hp example.com/health           # One path, also with a query
 hp -c 10 cloudflare.com         # Send 10 requests then exit
 hp -i 500ms dns.google          # 500ms interval
 hp -j 200ms cloudflare.com      # Add up to 200ms random jitter
@@ -148,11 +149,11 @@ For programs, `--json` writes one JSON object per request and a last one with th
 
 ```console
 $ hp --json -c 1 cloudflare.com
-{"type":"request","target":"cloudflare.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437}
+{"type":"request","target":"cloudflare.com","time":"2026-12-28T10:02:23.120+01:00","protocol":"HTTPS","ms":21.437,"status":200}
 {"type":"summary","target":"cloudflare.com","requests":1,"ok":1,"failed":0,"loss_percent":0,"min_ms":21.437,"avg_ms":21.437,"max_ms":21.437,"periods":[{"state":"up","start":"2026-12-28T10:02:23.120+01:00","requests":1}]}
 ```
 
-A lost request has `error` in place of `ms`: `timeout`, `refused`, `dns`, `tls`, `protocol` or `other`. All fields are in the [agent skill](skills/hp/SKILL.md), which `hp --skill` prints.
+`status` is the HTTP status: any answer counts as ok, also a 503. A lost request has `error` in place of `ms` and `status`: `timeout`, `refused`, `dns`, `tls`, `protocol` or `other`. All fields are in the [agent skill](skills/hp/SKILL.md), which `hp --skill` prints.
 
 hp exits with 0 when a run ends, whatever was lost. With `--max-loss` it exits with 3 when more than that percentage was lost:
 

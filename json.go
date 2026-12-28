@@ -15,6 +15,7 @@ type jsonRequest struct {
 	Time     string   `json:"time"`
 	Protocol string   `json:"protocol"`
 	MS       *float64 `json:"ms,omitempty"`
+	Status   int      `json:"status,omitempty"`
 	Error    string   `json:"error,omitempty"`
 	Message  string   `json:"message,omitempty"`
 }
@@ -43,7 +44,7 @@ type jsonPeriod struct {
 type jsonView struct {
 	o    *options
 	out  *json.Encoder
-	host string
+	name string
 }
 
 func newJSONView(o *options) *jsonView {
@@ -52,12 +53,12 @@ func newJSONView(o *options) *jsonView {
 	return &jsonView{o: o, out: out}
 }
 
-func (v *jsonView) start(t *target) { v.host = t.host }
+func (v *jsonView) start(t *target) { v.name = t.name() }
 
 func (v *jsonView) result(_ *stats, r result) {
-	line := jsonRequest{Type: "request", Target: v.host, Time: jsonTime(r.sentAt), Protocol: protoNames[r.proto]}
+	line := jsonRequest{Type: "request", Target: v.name, Time: jsonTime(r.sentAt), Protocol: protoNames[r.proto]}
 	if r.err == nil {
-		line.MS = jsonMS(r.rtt)
+		line.MS, line.Status = jsonMS(r.rtt), r.status
 	} else {
 		line.Error, line.Message = failOther, r.err.Error()
 		if f, ok := errors.AsType[*failure](r.err); ok {
@@ -71,7 +72,7 @@ func (v *jsonView) finish(_ *target, s *stats) {
 	if *v.o.silent {
 		return
 	}
-	line := jsonSummary{Type: "summary", Target: v.host, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, LossPercent: rounded(s.lossPercent(), 2), Periods: []jsonPeriod{}}
+	line := jsonSummary{Type: "summary", Target: v.name, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, LossPercent: rounded(s.lossPercent(), 2), Periods: []jsonPeriod{}}
 	if s.count > 0 {
 		line.MinMS, line.AvgMS, line.MaxMS = jsonMS(s.min), jsonMS(s.total/time.Duration(s.count)), jsonMS(s.max)
 	}
