@@ -10,10 +10,14 @@ import (
 	flag "github.com/spf13/pflag"
 )
 
-const version = "0.11.0"
+const version = "0.12.0"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
+
+// exitLoss is the exit code when more was lost than --max-loss allows. 1 and 2
+// are wrong use, so that a script can tell a mistake from an outage.
+const exitLoss = 3
 
 func main() {
 	// Silence quic-go UDP buffer warnings that corrupt terminal display
@@ -46,7 +50,11 @@ func main() {
 	if err != nil {
 		refuse("Error: " + err.Error())
 	}
-	newMonitor(o, t, o.newView()).run()
+	m := newMonitor(o, t, o.newView())
+	m.run()
+	if m.stats.lossPercent() > *o.maxLoss {
+		os.Exit(exitLoss)
+	}
 }
 
 // refuse ends hp for wrong use, before it draws or sends anything.

@@ -264,3 +264,16 @@ func TestSignals_JSON(t *testing.T) {
 		})
 	}
 }
+
+// Ctrl+C ends a run like its last request does, so --max-loss counts.
+func TestInterrupt_MaxLoss(t *testing.T) {
+	t.Parallel()
+	for limit, want := range map[string]int{"99": 3, "100": 0} {
+		hp := startHP(t, nil, "--max-loss", limit)
+		_ = hp.cmd.Process.Signal(os.Interrupt)
+		stdout, stderr, code := hp.wait()
+		if code != want || !strings.Contains(stdout, "100% loss") {
+			t.Errorf("--max-loss %s: exit %d, stderr %q, output %q; want exit %d and the summary", limit, code, stderr, stdout, want)
+		}
+	}
+}

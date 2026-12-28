@@ -24,8 +24,12 @@ hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
   target is an error (exit 1): run one hp per host. A leading
   `https://` or `http://` is stripped and the scheme comes from the flags, so `hp http://x` still uses HTTPS: pass `-1`
   for plain HTTP. A path (`example.com/health`) is not supported: hp reads it as part of the host name and exits 1.
-- Exit code: `0` when the run ends (also at 100% loss), `1` for a value hp refuses or a host that does not resolve,
-  `2` for a flag it cannot parse (`-c ten`, an unknown flag).
+- Exit code: `0` when the run ends, also at 100% loss unless `--max-loss` is given. `1` for a value hp refuses or a host
+  that does not resolve, `2` for a flag it cannot parse (`-c ten`, an unknown flag): then nothing was sent. `3` when more
+  was lost than `--max-loss` allows.
+- As a condition in a script: `hp -c 5 --max-loss 20 example.com && deploy` goes on when at most 1 of the 5 was lost.
+  `--max-loss 0` allows no loss. It counts the requests of the summary, also after Ctrl+C; a run ended before its first
+  result has lost nothing and exits 0.
 - Through a pipe or into a file (so in most agent tools) hp writes plain text: the header, one line per request, then the
   **exit summary**. No bar, no colors, no cursor movement; `-b`, `--fail-style` and `--legend` change nothing there.
   Read the summary for the result, and the lines for when each request was sent and how long it took. `-Q` hides the
@@ -143,6 +147,7 @@ Only on a terminal.
 | `-q`, `--quiet` | | hide header and legend |
 | `-Q`, `--silent` | | also hide the exit summary |
 | `--json` | | JSON Lines: one object per request, then the summary |
+| `--max-loss` | 100 | exit with 3 when more than this percentage was lost; decimals are fine (`0.5`) |
 | `-v`, `--version` | | print the version |
 | `--skill` | | print this guide |
 

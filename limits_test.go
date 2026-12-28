@@ -30,6 +30,11 @@ func TestNumbers(t *testing.T) {
 		{args: "-t 0", want: "-t/--timeout"},
 		{args: "-t 1ms"},
 
+		{args: "--max-loss -1", want: "--max-loss must be a percentage from 0 to 100, got -1"},
+		{args: "--max-loss 100.5", want: "--max-loss"},
+		{args: "--max-loss NaN", want: "--max-loss"},
+		{args: "--max-loss 100"}, // all may be lost
+
 		{args: "-m -1", want: "-m/--min"},
 		{args: "-g -1", want: "-g/--green"},
 		{args: "-y -1", want: "-y/--yellow"},

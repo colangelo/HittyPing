@@ -28,6 +28,7 @@ type options struct {
 	minFlag, greenFlag, yellowFlag   *int64
 	failStyle                        *string
 	json                             *bool
+	maxLoss                          *float64
 }
 
 func defineFlags(fs *flag.FlagSet) *options {
@@ -52,6 +53,7 @@ func defineFlags(fs *flag.FlagSet) *options {
 		downgrade:         fs.BoolP("downgrade", "d", false, "auto-downgrade protocol on failures (secure only)"),
 		downgradeInsecure: fs.BoolP("downgrade-insecure", "D", false, "auto-downgrade including plain HTTP"),
 		json:              fs.Bool("json", false, "write JSON Lines: one object per request, then the summary"),
+		maxLoss:           fs.Float64("max-loss", 100, "exit with 3 when more than this percentage of the requests was lost"),
 		showVersion:       fs.BoolP("version", "v", false, "show version and exit"),
 		showSkill:         fs.Bool("skill", false, "print the agent skill (how to use hp) and exit"),
 	}
