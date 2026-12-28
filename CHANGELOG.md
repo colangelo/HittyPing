@@ -2,6 +2,14 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.9.4] - 2026-12-28
+
+### Fixed
+
+- `-3` opens a new connection for each request, as the other protocols do. Only the first request was timed with its connection setup, so the numbers of `-3` are higher from now on
+- `-3` no longer sends from a UDP port that another program holds on the same machine (seen on macOS): the answer went to that program, and hp showed a lost request
+- The timeline of a run with more than 20 periods shows the right length for the fifth row
+
 ## [0.9.3] - 2026-12-28
 
 ### Changed

@@ -18,7 +18,7 @@ import (
 	flag "github.com/spf13/pflag"
 )
 
-const version = "0.9.3"
+const version = "0.9.4"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
@@ -440,12 +440,16 @@ func main() {
 	// protocol under requests already in flight.
 	prepare := func() func() result {
 		c, u, p, sentAt := client, url, currentProto, time.Now()
-		if p == protoHTTP2 {
-			// A shared HTTP/2 transport gives a waiting request the connection
-			// that an earlier one just set up, so its time would be near 0.
+		if p == protoHTTP2 || p == protoHTTP3 {
+			// A shared transport of these gives a request the connection that an
+			// earlier one set up, so its time would lack the setup.
 			c = createClient(p, *o.timeout, *o.insecure)
 		}
 		return func() result {
+			// An HTTP/3 transport holds a UDP socket until it is closed.
+			if t, ok := c.Transport.(io.Closer); ok {
+				defer func() { _ = t.Close() }()
+			}
 			rtt, err := measureRTT(c, u, p)
 			return result{sentAt: sentAt, proto: p, rtt: rtt, err: err}
 		}
@@ -832,25 +836,25 @@ func printFinal(url string, s *stats) {
 
 	if s.failures > 0 && len(s.periods) > 0 {
 		fmt.Printf("%stimeline:%s\n", gray, reset)
-		periods := s.periods
-		truncated := 0
-		if len(periods) > 20 {
-			truncated = len(periods) - 10
-			head := periods[:5]
-			tail := periods[len(periods)-5:]
-			periods = append(head, tail...)
+		// Over 20 periods, show the first and the last 5.
+		const ends = 5
+		hidden := 0
+		if len(s.periods) > 20 {
+			hidden = len(s.periods) - 2*ends
 		}
 		now := time.Now()
 		// include date if session spans multiple calendar days
 		tsFmt := "15:04:05"
-		if len(s.periods) > 0 {
-			first := s.periods[0].start
-			last := now
-			if first.Format("2006-01-02") != last.Format("2006-01-02") {
-				tsFmt = "Jan 02 15:04:05"
-			}
+		if s.periods[0].start.Format("2006-01-02") != now.Format("2006-01-02") {
+			tsFmt = "Jan 02 15:04:05"
 		}
-		for i, p := range periods {
+		for i, p := range s.periods {
+			if i >= ends && i < ends+hidden {
+				if i == ends {
+					fmt.Printf("  %s... %d more ...%s\n", gray, hidden, reset)
+				}
+				continue
+			}
 			ts := p.start.Format(tsFmt)
 			var label, color, detail string
 			if p.up {
@@ -862,24 +866,12 @@ func printFinal(url string, s *stats) {
 				color = red
 				detail = fmt.Sprintf("(%d lost)", p.count)
 			}
-			isLast := i == len(periods)-1 && truncated == 0 ||
-				i == len(periods)-1 && truncated > 0
-
-			if isLast {
+			if i == len(s.periods)-1 {
 				fmt.Printf("  %s  %s%s%s  %s← active%s\n", ts, color, label, reset, gray, reset)
 			} else {
-				var end time.Time
-				if i+1 < len(periods) {
-					end = periods[i+1].start
-				} else {
-					end = now
-				}
+				end := s.periods[i+1].start
 				dur := fmtDuration(end.Sub(p.start))
 				fmt.Printf("  %s  %s%s%s  %6s %s\n", ts, color, label, reset, dur, detail)
-			}
-
-			if truncated > 0 && i == 4 {
-				fmt.Printf("  %s... %d more ...%s\n", gray, truncated, reset)
 			}
 		}
 	}

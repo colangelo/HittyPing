@@ -119,6 +119,7 @@ func hpViaEnv(t *testing.T, env string, args ...string) (stdout, stderr string, 
 func portOf(addr string) string { return addr[strings.LastIndex(addr, ":"):] }
 
 func TestProxy_EveryVariable(t *testing.T) {
+	t.Parallel()
 	plain, tls := backends(t)
 	for _, tc := range []struct{ flag, env string }{
 		{"", "HTTPS_PROXY=P"},
@@ -164,6 +165,7 @@ func TestProxy_EveryVariable(t *testing.T) {
 
 // A dead proxy loses the request. It never goes around the proxy.
 func TestProxy_DeadProxyIsNotBypassed(t *testing.T) {
+	t.Parallel()
 	_, tls := backends(t)
 	for _, env := range []string{"HTTPS_PROXY=socks5://127.0.0.1:1", "ALL_PROXY=socks5://127.0.0.1:1"} {
 		stdout, stderr, code := hpViaEnv(t, env, "-c", "1", directHost+portOf(tls))
@@ -176,6 +178,7 @@ func TestProxy_DeadProxyIsNotBypassed(t *testing.T) {
 // A host in NO_PROXY is reached directly, so hp resolves it and shows its
 // address, or says that it does not resolve.
 func TestProxy_NoProxy(t *testing.T) {
+	t.Parallel()
 	_, tls := backends(t)
 	p := startProxy(t, tls)
 	for _, noProxy := range []string{"NO_PROXY=" + directHost, "no_proxy=*"} {
@@ -197,6 +200,7 @@ func TestProxy_NoProxy(t *testing.T) {
 }
 
 func TestProxy_HTTP3(t *testing.T) {
+	t.Parallel()
 	for _, env := range []string{"HTTPS_PROXY=http://127.0.0.1:1", "ALL_PROXY=socks5://127.0.0.1:1"} {
 		stdout, stderr, code := hpViaEnv(t, env, "-3", "-d", "-c", "1", onlyViaProxy)
 		if code != 1 || stdout != "" || !strings.HasPrefix(stderr, "Error: HTTP/3 cannot go through a proxy, and one is set for hp.test:") {
@@ -212,6 +216,7 @@ func TestProxy_HTTP3(t *testing.T) {
 // -D falls from https, direct here, to http, which has a proxy: from then on
 // the address that hp resolved is not where the requests go.
 func TestProxy_DowngradeToAProxiedScheme(t *testing.T) {
+	t.Parallel()
 	plain, _ := backends(t)
 	p := startProxy(t, plain)
 	stdout, stderr, code := hpViaEnv(t, "HTTP_PROXY=http://"+p.addr, "-D", "-c", "8", directHost+portOf(plain))
