@@ -18,7 +18,8 @@ func newHTTP3Client(timeout time.Duration, insecure bool) *http.Client {
 			TLSClientConfig: &tls.Config{
 				InsecureSkipVerify: insecure,
 			},
-			Dial: dialQUIC,
+			Dial:                   dialQUIC,
+			MaxResponseHeaderBytes: maxHeaderBytes,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			return http.ErrUseLastResponse

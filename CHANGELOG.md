@@ -2,6 +2,22 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.14.2] - 2026-12-30
+
+### Changed
+
+- `go install` warns about versions up to 0.14.0, which are no longer published here
+
+### Fixed
+
+- A proxy variable that hp cannot read (`HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY`, for example with a bare `%` in the password) is refused with exit code 1. hp used to go around the proxy without a word
+- A server that sends a huge header no longer makes hp use hundreds of MB of memory. An answer with more than 256 KB of header now counts as lost; the limit was 10 MB
+- `--json` escapes all control characters in the text that a server or a proxy sent. Some of them (DEL, U+0080 to U+009F) reached the terminal as they were. What a JSON reader gets is the same
+
+### Security
+
+- The commands that verify a download accept only a signature made by the release workflow of this repository, for a version tag. They accepted any signer whose identity had the name of the repository in it
+
 ## [0.14.1] - 2026-12-29
 
 ### Fixed

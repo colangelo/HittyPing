@@ -18,6 +18,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
@@ -192,8 +194,9 @@ func startWantsCert(t *testing.T) string {
 	return s.Listener.Addr().String()
 }
 
-// startQUIC starts a server that completes the handshake and closes each connection.
-func startQUIC(t *testing.T, config *quic.Config) string {
+// startQUIC starts a server that completes the handshake and closes each connection
+// for the given reason.
+func startQUIC(t *testing.T, config *quic.Config, reason string) string {
 	t.Helper()
 	cert := httptest.NewUnstartedServer(nil)
 	cert.Config.ErrorLog = log.New(io.Discard, "", 0)
@@ -210,10 +213,48 @@ func startQUIC(t *testing.T, config *quic.Config) string {
 			if err != nil {
 				return
 			}
-			_ = c.CloseWithError(0x100, "not today")
+			_ = c.CloseWithError(0x100, reason)
 		}
 	}()
 	return l.Addr().String()
+}
+
+// A message can hold text of the server or the proxy. None of it steers the
+// terminal (#32), and a reader of the JSON gets it as it was.
+func TestJSON_NoControlCharacters(t *testing.T) {
+	t.Parallel()
+	var all strings.Builder // every control character that HTTP lets through, and text around them
+	for r := rune(1); r < 0xa0; r++ {
+		if unicode.IsControl(r) && r != '\n' && r != '\r' {
+			all.WriteString(`\` + string(r) + "é")
+		}
+	}
+	text := all.String()
+	const raw = "\x9b31m" // the same as one byte, which is not UTF-8
+	quicServer := startQUIC(t, nil, text+raw)
+	proxy := startRaw(t, "HTTP/1.1 500 "+text+raw+"\r\n\r\n")
+	for _, tc := range []struct{ name, env, args string }{
+		{"reason of a QUIC close", "A=", "-3 -k " + quicServer},
+		{"answer of a proxy", "HTTPS_PROXY=http://" + proxy, onlyViaProxy},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			stdout, stderr, code := runHP(t, []string{tc.env}, append(strings.Fields(tc.args), "--json", "-c", "1")...)
+			if i := strings.IndexFunc(stdout, func(r rune) bool { return unicode.IsControl(r) && r != '\n' }); i >= 0 || !utf8.ValidString(stdout) {
+				t.Errorf("a control character at %d of %q", i, stdout)
+			}
+			if requests, _ := readJSON(t, stdout); code != 0 || !strings.Contains(requests[0].Message, text) {
+				t.Errorf("exit %d, stderr %q, message %q; want %q in it", code, stderr, requests[0].Message, text)
+			}
+		})
+	}
+
+	// The target is in every line, the summary included.
+	target := "127.0.0.1:1/?q=\u009b31m"
+	stdout, _, _ := runHP(t, nil, "--json", "-1", "-c", "1", target)
+	if _, summary := readJSON(t, stdout); summary.Target != target || strings.Contains(stdout, "\u009b") {
+		t.Errorf("output %q; want the target %q, escaped", stdout, target)
+	}
 }
 
 func TestFailureKinds(t *testing.T) {
@@ -241,8 +282,8 @@ func TestFailureKinds(t *testing.T) {
 		{"no HTTP/2", failProtocol, protoHTTP2, secure, true},
 		{"not HTTP", failProtocol, protoHTTP1, startRaw(t, "SSH-2.0-x\r\n"), false},
 		{"closed without an answer", failProtocol, protoHTTP1, startRaw(t, ""), false},
-		{"QUIC closed without an answer", failProtocol, protoHTTP3, startQUIC(t, nil), true},
-		{"QUIC refused", failRefused, protoHTTP3, startQUIC(t, refuseAll), true},
+		{"QUIC closed without an answer", failProtocol, protoHTTP3, startQUIC(t, nil, "not today"), true},
+		{"QUIC refused", failRefused, protoHTTP3, startQUIC(t, refuseAll, ""), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

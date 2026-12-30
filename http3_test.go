@@ -35,6 +35,11 @@ func (s *seen) add(r *http.Request) {
 // startHTTP3 starts an HTTP/3 server with a throwaway certificate.
 func startHTTP3(t *testing.T) (addr string, got *seen) {
 	t.Helper()
+	return startHTTP3Handler(t, func(http.ResponseWriter, *http.Request) {})
+}
+
+func startHTTP3Handler(t *testing.T, handler http.HandlerFunc) (addr string, got *seen) {
+	t.Helper()
 	cert := httptest.NewUnstartedServer(nil)
 	cert.Config.ErrorLog = log.New(io.Discard, "", 0)
 	cert.StartTLS()
@@ -46,7 +51,7 @@ func startHTTP3(t *testing.T) (addr string, got *seen) {
 	got = &seen{}
 	s := &http3.Server{
 		TLSConfig: http3.ConfigureTLSConfig(cert.TLS),
-		Handler:   http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got.add(r) }),
+		Handler:   http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got.add(r); handler(w, r) }),
 		ConnContext: func(ctx context.Context, _ *quic.Conn) context.Context {
 			got.conns.Add(1)
 			return ctx

@@ -74,7 +74,7 @@ verify-release:
     cd "$DIR"
     echo "Downloading ${BIN} into ${DIR}..."
     curl -fsSLO "${BASE_URL}/${BIN}"
-    ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp 'github.com/colangelo/HittyPing')
+    ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/colangelo/HittyPing/\.github/workflows/release\.yml@refs/tags/v')
     if curl -fsSLO "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
       echo "Verifying Sigstore bundle..."
       cosign verify-blob --bundle "${BIN}.sigstore.json" "${ID[@]}" "${BIN}"
@@ -105,7 +105,7 @@ verify-installed:
     echo "Downloading release ${BIN} and its signature..."
     REL="${DIR}/${BIN}"
     curl -fsSL -o "${REL}" "${BASE_URL}/${BIN}"
-    ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp 'github.com/colangelo/HittyPing')
+    ID=(--certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\.com/colangelo/HittyPing/\.github/workflows/release\.yml@refs/tags/v')
     if curl -fsSL -o "${REL}.sigstore.json" "${BASE_URL}/${BIN}.sigstore.json" 2>/dev/null; then
       echo "Verifying Sigstore bundle..."
       cosign verify-blob --bundle "${REL}.sigstore.json" "${ID[@]}" "${REL}"
