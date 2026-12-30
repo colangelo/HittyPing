@@ -22,6 +22,9 @@ func newTarget(arg string, proto int) (*target, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := checkProxy(getURLForProto(host+path, proto)); err != nil {
+		return nil, err
+	}
 	t := &target{host: host, path: path, proto: proto}
 	name := hostname(host)
 

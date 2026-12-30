@@ -42,12 +42,12 @@ All release binaries are signed with [Sigstore cosign](https://docs.sigstore.dev
 
 Each release includes:
 - `hp-<os>-<arch>` - the binary
-- `hp-<os>-<arch>.sigstore.json` - Sigstore bundle: signature and certificate (v0.8.11+)
+- `hp-<os>-<arch>.sigstore.json` - Sigstore bundle: signature and certificate
 - `hp-<os>-<arch>.sig` / `.pem` - cosign signature and certificate (kept for older instructions)
 - `checksums.txt` - SHA256 checksums
 - `checksums.txt.sigstore.json`, `checksums.txt.sig` / `.pem` - signed checksums
 
-Releases before v0.8.11 have no `.sigstore.json`: verify them with `--signature "${BIN}.sig" --certificate "${BIN}.pem"` in place of `--bundle`.
+The first release here is v0.14.1. Older ones are no longer published: update with your package manager, or download the latest.
 
 ### Option 1: Verify before installing (download from releases)
 
@@ -65,7 +65,7 @@ curl -fsSLO "${BASE_URL}/${BIN}.sigstore.json" && \
 cosign verify-blob \
   --bundle "${BIN}.sigstore.json" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp 'github.com/colangelo/HittyPing' \
+  --certificate-identity-regexp '^https://github\.com/colangelo/HittyPing/\.github/workflows/release\.yml@refs/tags/v' \
   "${BIN}"
 ```
 
@@ -88,7 +88,7 @@ curl -fsSLO "${BASE_URL}/${BIN}.sigstore.json" && \
 cosign verify-blob \
   --bundle "${BIN}.sigstore.json" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp 'github.com/colangelo/HittyPing' \
+  --certificate-identity-regexp '^https://github\.com/colangelo/HittyPing/\.github/workflows/release\.yml@refs/tags/v' \
   "${HP_PATH}" && \
 rm -f "${BIN}.sigstore.json"
 ```

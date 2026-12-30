@@ -3,9 +3,13 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"math"
 	"os"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 // The lines of --json. The skill documents the names, and scripts depend on them.
@@ -52,7 +56,7 @@ type jsonView struct {
 }
 
 func newJSONView(o *options) *jsonView {
-	out := json.NewEncoder(os.Stdout)
+	out := json.NewEncoder(noControls{os.Stdout})
 	out.SetEscapeHTML(false)
 	return &jsonView{o: o, out: out}
 }
@@ -116,4 +120,24 @@ func jsonStep(d time.Duration) *float64 {
 func rounded(x float64, decimals int) float64 {
 	p := math.Pow10(decimals)
 	return math.Round(x*p) / p
+}
+
+// noControls escapes the control characters that encoding/json leaves in a string:
+// DEL and U+0080 to U+009F, of which U+009B does what ESC [ does. The text of a
+// server or a proxy must not steer the terminal. Each write is whole JSON lines.
+type noControls struct{ w io.Writer }
+
+func (n noControls) Write(line []byte) (int, error) {
+	out := make([]byte, 0, len(line))
+	for _, r := range string(line) {
+		if unicode.IsControl(r) && r != '\n' {
+			out = fmt.Appendf(out, `\u%04x`, r)
+		} else {
+			out = utf8.AppendRune(out, r)
+		}
+	}
+	if _, err := n.w.Write(out); err != nil {
+		return 0, err
+	}
+	return len(line), nil
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -183,6 +184,139 @@ func TestProxy_DeadProxyIsNotBypassed(t *testing.T) {
 		if code != 0 || !strings.Contains(stdout, "1 requests, 0 ok, 1 failed") {
 			t.Errorf("%s: exit %d, stderr %q, output:\n%s\nwant 1 failed", env, code, stderr, stdout)
 		}
+	}
+}
+
+// A proxy variable that is not a URL is refused, before a request. Without a word
+// hp would go around the proxy (#31). The line does not show the value, which can
+// hold a password.
+func TestProxy_UnreadableVariable(t *testing.T) {
+	t.Parallel()
+	const percent, space, lineEnd = "http://me:sec%ret@127.0.0.1:1", "http://sec ret:1", "http://sec.ret:1\r"
+	for _, tc := range []struct {
+		flag, name, value string
+		more              []string
+	}{
+		{"", "HTTPS_PROXY", percent, nil},
+		{"", "https_proxy", percent, nil},
+		{"", "HTTPS_PROXY", space, nil},
+		{"", "HTTPS_PROXY", lineEnd, nil},
+		{"", "HTTPS_PROXY", "http://", nil},
+		{"", "HTTPS_PROXY", "http://me:secret@", nil},
+		{"", "HTTPS_PROXY", "http://me:secret@127.0.0.1:port", nil},
+		{"", "HTTPS_PROXY", "me:sec%ret@127.0.0.1:1", nil},
+		{"", "HTTPS_PROXY", percent, []string{"ALL_PROXY=http://127.0.0.1:1"}},
+		{"", "ALL_PROXY", percent, nil},
+		{"-1", "HTTP_PROXY", percent, nil},
+		{"-1", "all_proxy", percent, nil},
+		{"-2", "HTTPS_PROXY", percent, nil},
+		{"-3", "HTTPS_PROXY", percent, nil},
+	} {
+		t.Run(fmt.Sprintf("%s %s=%q", tc.flag, tc.name, tc.value), func(t *testing.T) {
+			kind := "tls+h2"
+			if tc.flag == "-1" {
+				kind = "plain"
+			}
+			addr, got := startTCP(t, kind, nil)
+			env := append([]string{"GODEBUG=netdns=go", tc.name + "=" + tc.value}, tc.more...)
+			args := append(strings.Fields(tc.flag), "-k", "-c", "1", "-t", "2s", directHost+portOf(addr))
+			stdout, stderr, code := runHP(t, env, args...)
+			if code != 1 || stdout != "" || !strings.HasPrefix(stderr, "Error: ") || strings.Count(stderr, "\n") != 1 {
+				t.Errorf("exit %d, stdout %q, stderr %q; want 1 and one line", code, stdout, stderr)
+			}
+			// On Windows both spellings are one variable.
+			if !strings.Contains(strings.ToUpper(stderr), strings.ToUpper(tc.name)) || strings.Contains(stderr, "sec") {
+				t.Errorf("stderr %q; want the name of the variable, and not its value", stderr)
+			}
+			if n := got.conns.Load(); n != 0 {
+				t.Errorf("%d connections around the proxy", n)
+			}
+		})
+	}
+}
+
+// An unreadable variable matters only where its proxy would be used.
+func TestProxy_UnreadableButNotUsed(t *testing.T) {
+	t.Parallel()
+	plain, tls := backends(t)
+	const bad = "=http://me:sec%ret@127.0.0.1:1"
+	for _, tc := range []struct{ env, args string }{
+		{"HTTPS_PROXY" + bad + " NO_PROXY=" + directHost, directHost + portOf(tls)},
+		{"HTTPS_PROXY" + bad, tls}, // a loopback address
+		{"HTTP_PROXY" + bad, directHost + portOf(tls)},
+		{"HTTPS_PROXY" + bad, "-1 " + directHost + portOf(plain)},
+	} {
+		stdout, stderr, code := hpViaEnv(t, tc.env, append(strings.Fields(tc.args), "-c", "1")...)
+		if code != 0 || !strings.Contains(stdout, "1 requests, 1 ok") {
+			t.Errorf("%s hp %s: exit %d, stderr %q, output:\n%s\nwant 1 ok", tc.env, tc.args, code, stderr, stdout)
+		}
+	}
+
+	// -D does not reach plain HTTP around a proxy that it cannot read.
+	addr, got := startTCP(t, "plain", nil)
+	stdout, stderr, code := hpViaEnv(t, "HTTP_PROXY"+bad, "-D", "-c", "6", directHost+portOf(addr))
+	if code != 0 || !strings.Contains(stdout, "6 requests, 0 ok") || strings.Contains(stdout, "Downgrading") || got.protocols() != "" {
+		t.Errorf("-D: exit %d, stderr %q, the server was asked in %q, output:\n%s\nwant no downgrade", code, stderr, got.protocols(), stdout)
+	}
+}
+
+// startSOCKS5Refusal starts a proxy that asks for a login and accepts none.
+func startSOCKS5Refusal(t *testing.T) (addr string) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = c.Close() }()
+				buf := make([]byte, 600)
+				_, _ = c.Read(buf)            // the methods it offers
+				_, _ = c.Write([]byte{5, 2})  // user name and password
+				_, _ = c.Read(buf)            // both
+				_, _ = c.Write([]byte{1, 1})  // no
+				_, _ = io.Copy(io.Discard, c) // until hp closes
+			}()
+		}
+	}()
+	return l.Addr().String()
+}
+
+// The password of a proxy is in no output, whatever goes wrong with the proxy.
+func TestProxy_PasswordIsNotShown(t *testing.T) {
+	t.Parallel()
+	const login = "me:sec%2Fret@" // the password is sec/ret
+	wants := startRaw(t, "HTTP/1.1 407 Proxy Authentication Required\r\n\r\n")
+	// A label over 63 characters fails in the resolver, before any query.
+	unknown := strings.Repeat("a", 64) + ".test:1"
+	for _, tc := range []struct{ name, proxy, kind string }{
+		{"refuses", "http://" + login + "127.0.0.1:1", failRefused},
+		{"refuses, SOCKS5", "socks5://" + login + "127.0.0.1:1", failRefused},
+		{"wants another login", "http://" + login + wants, failOther},
+		{"wants another login, SOCKS5", "socks5://" + login + startSOCKS5Refusal(t), failOther},
+		{"does not resolve", "http://" + login + unknown, failDNS},
+		{"unknown scheme", "gopher://" + login + "127.0.0.1:1", failRefused},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			for _, flag := range []string{"--json", "--timing"} {
+				stdout, stderr, code := hpViaEnv(t, "HTTPS_PROXY="+tc.proxy, flag, "-c", "1", "-t", "5s", onlyViaProxy)
+				if code != 0 || stderr != "" || !strings.Contains(stdout, `"error":"`+tc.kind) && flag == "--json" {
+					t.Errorf("%s: exit %d, stderr %q, output:\n%s\nwant a request lost with %q", flag, code, stderr, stdout, tc.kind)
+				}
+				for _, secret := range []string{"sec/ret", "sec%2Fret", "me:"} {
+					if strings.Contains(stdout+stderr, secret) {
+						t.Errorf("%s: %q is in the output:\n%s%s", flag, secret, stdout, stderr)
+					}
+				}
+			}
+		})
 	}
 }
 

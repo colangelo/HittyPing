@@ -25,6 +25,11 @@ var protoNames = map[int]string{
 	protoHTTP3: "HTTP/3",
 }
 
+// maxHeaderBytes is how much header hp reads of one answer. The default of the
+// libraries is 10 MB, and several requests can wait at once for each target, so a
+// server could fill the memory.
+const maxHeaderBytes = 256 << 10
+
 // lowerWorkingProto probes each protocol below current, down to minProto,
 // and returns the first one that answers, or current when none does.
 func lowerWorkingProto(name string, current, minProto int, timeout time.Duration, insecure bool) int {
@@ -77,7 +82,8 @@ func createClient(protoLevel int, timeout time.Duration, insecure bool) *http.Cl
 		TLSClientConfig: &tls.Config{
 			InsecureSkipVerify: insecure,
 		},
-		DisableKeepAlives: true,
+		DisableKeepAlives:      true,
+		MaxResponseHeaderBytes: maxHeaderBytes, // also of the answer of a proxy
 	}
 	if protoLevel == protoHTTP2 {
 		transport.ForceAttemptHTTP2 = true
