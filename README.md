@@ -146,6 +146,8 @@ example.org [203.0.113.5]     3/40 ( 7%) lost; 8/14/31ms; last: 9ms
 
 The same column is the same moment in every bar. So the first `!!!` were your own network, and the others were `api.example.com` alone.
 
+- At the edge of the window every bar goes on in a new row below its first. When the window is full, a new block starts below, and the
+  old one scrolls up.
 - All flags hold for all targets, and `-c 10` is 10 requests to each.
 - The window needs two rows per target and one more, and 20 columns. In a smaller one hp writes lines, as into a pipe.
 - At the end there is one table, and a timeline for each target that lost something.

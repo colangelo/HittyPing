@@ -2,6 +2,13 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.16.0] - 2026-12-31
+
+### Changed
+
+- With several targets the bar of each goes on in a new row below its first, so that everything about one host stands together. Until now a whole new block started at the edge of the window, with the names again. That happens now only when the window is full
+- A target that answers no longer waits at the edge of the window for one that does not
+
 ## [0.15.1] - 2026-12-31
 
 ### Fixed

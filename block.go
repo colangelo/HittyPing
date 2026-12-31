@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// blockView draws several targets in place. Each has two rows: its name with the
-// live numbers, and its bar. Column k of every bar is the same moment, so the
-// bars go on together: when all are full, a new block starts below, and a bar
-// that is full before the others waits.
+// blockView draws several targets in place. Each has a row with its name and the
+// live numbers, and below it its bar. A bar goes on in a new row below its first
+// one, and then all bars get one: the same row and column of every bar is the same
+// moment. When the window has no room for more rows and all bars are full, a new
+// block starts below, and a bar that is full before the others waits.
 //
 // The cursor rests on the row below the block and moves by rows relative to it.
 // So hp needs no place of its own on the screen, and what a shell prints does not
@@ -22,7 +23,8 @@ type blockView struct {
 	out      strings.Builder // one update, written at once
 
 	size      windowSize // for which the block was drawn
-	stride    int        // rows from one target to the next
+	rows      int        // of each bar
+	rowSize   int        // how many requests a row of the current block shows
 	showIPs   bool
 	nameWidth int
 
@@ -144,12 +146,46 @@ func (v *blockView) perCell() int {
 	return 1
 }
 
-// perRow is how many requests a bar shows. It uses all columns but the last, as
-// a character there wraps at once in some terminals.
+// perRow is how many requests a row of a bar shows. It uses all columns but the
+// last, as a character there wraps at once in some terminals.
 func (v *blockView) perRow() int { return (v.size.cols - 1) * v.perCell() }
 
-// update brings the two rows of a target up to date. last is the end of the run:
-// a request that still waits for its pair in a braille cell gets half a cell.
+// gap is how many empty rows stand between two targets.
+func (v *blockView) gap() int {
+	if v.size.rows >= 3*len(v.bars) {
+		return 1
+	}
+	return 0
+}
+
+// below is how many rows under the name of target i the cursor rests.
+func (v *blockView) below(i int) int {
+	n := len(v.bars)
+	return (n-i)*(1+v.rows) + (n-1-i)*v.gap()
+}
+
+// maxRows is how many rows each bar can have, so that the block and the cursor fit
+// into the window.
+func (v *blockView) maxRows() int {
+	n := len(v.bars)
+	return max(1, (v.size.rows-1-(n-1)*v.gap())/n-1)
+}
+
+// neededRows is how many rows the bar with the most results needs.
+func (v *blockView) neededRows(last bool) int {
+	most := 0
+	for _, b := range v.bars {
+		cells := len(b.results) / v.perCell()
+		if last {
+			cells = (len(b.results) + v.perCell() - 1) / v.perCell()
+		}
+		most = max(most, cells*v.perCell())
+	}
+	return max(1, (most+v.perRow()-1)/v.perRow())
+}
+
+// update brings the rows of a target up to date. last is the end of the run: a
+// request that still waits for its pair in a braille cell gets half a cell.
 func (v *blockView) update(i int, last bool) {
 	if size := getTermSize(); size != v.size {
 		v.size = size
@@ -158,41 +194,58 @@ func (v *blockView) update(i int, last bool) {
 	if v.lines != nil {
 		return
 	}
-	if !v.turn(last) {
+	if !v.makeRoom(last) {
 		b := v.bars[i]
-		column := b.drawn/v.perCell() + 1
-		up := (len(v.bars) - i) * v.stride
-		if v.stride == 3 {
-			up-- // no empty row after the last target
+		up := v.below(i)
+		fmt.Fprintf(&v.out, "\033[%dA\r%s%s", up, v.nameRow(b), clearLn)
+		at := 0 // rows below the name
+		for {
+			row, column := b.drawn/v.perRow()+1, b.drawn%v.perRow()/v.perCell()+1
+			cells := v.nextCells(b, last)
+			if cells == "" {
+				break
+			}
+			fmt.Fprintf(&v.out, "\033[%dB\033[%dG%s", row-at, column, cells)
+			at = row
 		}
-		fmt.Fprintf(&v.out, "\033[%dA\r%s%s%s\033[%dG%s\033[%dB\r", up, v.nameRow(b), clearLn, down, column, v.nextCells(b, last), up-1)
+		fmt.Fprintf(&v.out, "\033[%dB\r", up-at)
 	}
-	for v.turn(last) {
+	for v.makeRoom(last) {
 	}
 }
 
-// turn starts a new block when every bar is full and one has more. The full
-// block stays as it is, with the numbers it had.
-func (v *blockView) turn(last bool) bool {
+// makeRoom adds rows to all bars when one of them needs more and the window has
+// room. Else, when every bar is full and one has more, it starts a new block. The
+// full block stays as it is, with the numbers it had.
+func (v *blockView) makeRoom(last bool) bool {
+	if rows := min(v.neededRows(last), v.maxRows()); rows > v.rows {
+		// The new rows come at the bottom, and what is above the block scrolls up.
+		v.out.WriteString(strings.Repeat("\n", (rows-v.rows)*len(v.bars)))
+		v.rows = rows
+		fmt.Fprintf(&v.out, "\033[%dA", v.below(0))
+		v.drawRows(last)
+		return true
+	}
 	more := false
 	for _, b := range v.bars {
-		if b.drawn < v.perRow() {
+		if b.drawn < v.rows*v.perRow() {
 			return false
 		}
 		waiting := len(b.results) - b.drawn
 		more = more || waiting >= v.perCell() || last && waiting > 0
 	}
 	if more {
-		v.nextBlock(v.perRow(), last)
+		v.nextBlock(v.rows*v.perRow(), last)
 	}
 	return more
 }
 
-// nextCells returns the cells of a bar that are not on the screen yet and have
-// room, and counts them as drawn.
+// nextCells returns the cells of a bar that are not on the screen yet, up to the
+// end of their row, and counts them as drawn.
 func (v *blockView) nextCells(b *bar, last bool) string {
 	var cells strings.Builder
-	for b.drawn < v.perRow() {
+	end := min(b.drawn/v.perRow()+1, v.rows) * v.perRow()
+	for b.drawn < end {
 		switch waiting := b.results[b.drawn:]; {
 		case v.perCell() == 1 && len(waiting) > 0:
 			cells.WriteString(blockCell(waiting[0]))
@@ -211,15 +264,16 @@ func (v *blockView) nextCells(b *bar, last bool) string {
 	return cells.String()
 }
 
-// repeat starts a new block with what the current one has, as far as it fits
-// into the window: the screen around the old one has changed.
+// repeat starts a new block with the last row of the current one, as far as it
+// fits into the window: the screen around the old one has changed.
 func (v *blockView) repeat() {
 	most, least := 0, len(v.bars[0].results)
 	for _, b := range v.bars {
 		most, least = max(most, b.drawn), min(least, b.drawn)
 	}
+	drop := max(max(0, most-1)/v.rowSize*v.rowSize, most-v.maxRows()*v.perRow())
 	// All bars lose the same moments, and none a result that was never shown.
-	v.nextBlock(min(max(0, most-v.perRow()), least), false)
+	v.nextBlock(min(drop, least), false)
 }
 
 // nextBlock starts a block below the current one, without the oldest results. Two
@@ -237,17 +291,23 @@ func (v *blockView) nextBlock(drop int, last bool) {
 }
 
 func (v *blockView) drawBlock(last bool) {
-	v.stride = 2
-	if v.size.rows >= 3*len(v.bars) {
-		v.stride = 3
-	}
+	v.rowSize = v.perRow()
+	v.rows = min(v.neededRows(last), v.maxRows())
+	v.drawRows(last)
+}
+
+// drawRows writes the whole block, from the row of the cursor on.
+func (v *blockView) drawRows(last bool) {
 	v.layOutNames()
 	for i, b := range v.bars {
-		if i > 0 && v.stride == 3 {
-			v.out.WriteString("\n")
+		if i > 0 && v.gap() > 0 {
+			fmt.Fprintf(&v.out, "\r%s\n", clearLn)
 		}
 		b.drawn = 0
-		fmt.Fprintf(&v.out, "\r%s%s\n%s\n", clearLn, v.nameRow(b), v.nextCells(b, last))
+		fmt.Fprintf(&v.out, "\r%s%s\n", clearLn, v.nameRow(b))
+		for range v.rows {
+			fmt.Fprintf(&v.out, "\r%s%s\n", clearLn, v.nextCells(b, last))
+		}
 	}
 }
 
