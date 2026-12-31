@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
+	"syscall"
 	"time"
 )
 
@@ -28,6 +30,7 @@ type monitor struct {
 	view    view
 	loop    *loop
 	sigCh   chan os.Signal
+	endedBy os.Signal // one of endSignals, or nil
 }
 
 func newMonitor(o *options, v view, targets ...*target) *monitor {
@@ -52,19 +55,62 @@ func newMonitor(o *options, v view, targets ...*target) *monitor {
 
 // run watches the targets until the last request, or Ctrl+C, and prints the summary.
 func (m *monitor) run() {
-	signal.Notify(m.sigCh, append(jobControlSignals, os.Interrupt)...)
+	ends := append(endSignals(), os.Interrupt)
+	signal.Notify(m.sigCh, append(ends, jobControlSignals...)...)
+	unserved := make(chan os.Signal, 8)
+	signal.Notify(unserved, ends...)
+	go endWhenBlocked(unserved)
 	m.view.start(m.watches)
 	interrupted := m.loop.run()
+	if m.endedBy == syscall.SIGQUIT {
+		m.view.pause()
+		endBy(m.endedBy)
+	}
 	for _, w := range m.watches {
 		closePeriods(w.stats)
 	}
 	m.view.finish(interrupted)
+	if m.endedBy != nil {
+		endBy(m.endedBy)
+	}
 }
 
-// onSignal serves a signal as an event of the request loop. Ctrl+C ends the
-// run, and the summary follows as after the last request.
+// patience is how long hp may take to end after a signal. Without a blocked write
+// that is far less than this.
+const patience = time.Second
+
+// exitInterrupted is what a shell shows for a program that Ctrl+C killed.
+const exitInterrupted = 130
+
+// endWhenBlocked ends hp when a second Ctrl+C has come and the first did not end
+// it, or when another signal did not. The loop serves no signal while a write
+// blocks, as when the reader of a pipe has stopped. So nothing may be written here.
+func endWhenBlocked(signals <-chan os.Signal) {
+	var first time.Time // Ctrl+C
+	for sig := range signals {
+		switch {
+		case sig != os.Interrupt:
+			time.Sleep(patience)
+			restoreSettings(true)
+			endBy(sig)
+		case first.IsZero():
+			first = time.Now()
+		default:
+			time.Sleep(patience - time.Since(first))
+			restoreSettings(true)
+			os.Exit(exitInterrupted)
+		}
+	}
+}
+
+// onSignal serves a signal as an event of the request loop. Ctrl+C and the
+// endSignals end the run, and the summary follows as after the last request.
 func (m *monitor) onSignal(sig os.Signal) (stop bool) {
 	if sig == os.Interrupt {
+		return true
+	}
+	if slices.Contains(endSignals(), sig) {
+		m.endedBy = sig
 		return true
 	}
 	if isSuspend(sig) {
@@ -113,6 +159,9 @@ func (m *monitor) prepare(w *watch) func() result {
 func (m *monitor) handle(w *watch, r result) (stop bool) {
 	recordResult(w.stats, r)
 	m.view.result(w, r)
+	if stdout.err != nil {
+		return true
+	}
 	switch {
 	case r.err == nil:
 		w.consecutiveFailures = 0

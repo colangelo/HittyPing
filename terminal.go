@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 type windowSize struct{ cols, rows int }
 
@@ -29,16 +32,26 @@ func canDrawBar() bool {
 }
 
 // terminal is the terminal while hp draws in it.
-type terminal struct {
-	restoreInput  func(dropKeys bool)
-	restoreOutput func()
+type terminal struct{}
+
+// oldSettings puts the settings of the terminal back; nil while hp has not changed
+// them. The end of the run does that, or endWhenBlocked: whoever comes first.
+var oldSettings struct {
+	sync.Mutex
+	restore func(dropKeys bool)
 }
 
 // enter disables terminal input processing to prevent keypresses from
 // corrupting the display (echo, VDISCARD, VREPRINT, etc.).
 func (t *terminal) enter() {
-	t.restoreOutput, _ = enableEscapeCodes()
-	t.restoreInput = disableInputProcessing()
+	oldSettings.Lock()
+	restoreOutput, _ := enableEscapeCodes()
+	restoreInput := disableInputProcessing()
+	oldSettings.restore = func(dropKeys bool) {
+		restoreInput(dropKeys)
+		restoreOutput()
+	}
+	oldSettings.Unlock()
 	fmt.Print(steadyCur)
 }
 
@@ -46,8 +59,17 @@ func (t *terminal) enter() {
 // was typed before them is not for the shell.
 func (t *terminal) leave(dropKeys bool) {
 	fmt.Print(defaultCur)
-	t.restoreInput(dropKeys)
-	t.restoreOutput()
+	restoreSettings(dropKeys)
+}
+
+// restoreSettings writes nothing, so it also works while the output is blocked.
+func restoreSettings(dropKeys bool) {
+	oldSettings.Lock()
+	defer oldSettings.Unlock()
+	if oldSettings.restore != nil {
+		oldSettings.restore(dropKeys)
+		oldSettings.restore = nil
+	}
 }
 
 // reserveStatsLine makes room below the bar line, and stays on the bar line.

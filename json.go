@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -56,7 +55,7 @@ type jsonView struct {
 }
 
 func newJSONView(o *options) *jsonView {
-	out := json.NewEncoder(noControls{os.Stdout})
+	out := json.NewEncoder(noControls{&stdout})
 	out.SetEscapeHTML(false)
 	return &jsonView{o: o, out: out}
 }

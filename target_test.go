@@ -1,9 +1,12 @@
 package main
 
 import (
+	"net"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // targetTests are also the seeds of FuzzParseTarget.
@@ -136,5 +139,45 @@ func TestJSON_StatusAndPath(t *testing.T) {
 		if r := requests[0]; code != 0 || r.Status != status || r.Target != target || s.Target != target || s.OK != 1 {
 			t.Errorf("exit %d, request %+v, summary %+v; want target %s, status %d and 1 ok", code, r, s, target, status)
 		}
+	}
+}
+
+// A resolver that does not answer costs the start the limit, and a target that needs no
+// lookup runs (#43). Not parallel: it changes the resolver of the process.
+func TestResolveAll_SilentResolver(t *testing.T) {
+	silent, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = silent.Close() }()
+	old := net.DefaultResolver
+	defer func() { net.DefaultResolver = old }()
+	net.DefaultResolver = resolverAt(silent.LocalAddr().String())
+	start := time.Now()
+	found, errs := resolveAll([]*target{{host: "one.test", proto: protoHTTPS}, {host: "127.0.0.1", proto: protoHTTPS}}, 100*time.Millisecond)
+	// Without the limit it takes 5 s and more.
+	if took := time.Since(start); took > 4*time.Second {
+		t.Errorf("took %v; want about 100 ms", took)
+	}
+	if len(found) != 1 || found[0].host != "127.0.0.1" || len(errs) != 1 || !strings.HasPrefix(errs[0].Error(), "cannot resolve one.test: ") {
+		t.Errorf("found %d, errors %v; want 127.0.0.1, and one.test not resolved", len(found), errs)
+	}
+}
+
+func init() {
+	scripts["ask-resolver"] = func() {
+		net.DefaultResolver = resolverAt(os.Getenv("HP_TEST_RESOLVER"))
+		main()
+	}
+}
+
+// The first lookup of a name can take longer than a short -t. That is not a name
+// that does not resolve.
+func TestShortTimeout_SlowFirstLookup(t *testing.T) {
+	t.Parallel()
+	env := []string{"HP_TEST_SCRIPT=ask-resolver", "HP_TEST_RESOLVER=" + startDNS(t, 300*time.Millisecond, false)}
+	stdout, stderr, code := runHP(t, env, "-1", "-c", "1", "-t", "100ms", "slow.test.:1")
+	if code != 0 || stderr != "" || !strings.Contains(stdout, "[127.0.0.1]") || !strings.Contains(stdout, "1 requests,") {
+		t.Errorf("exit %d, stderr %q, output:\n%s\nwant a run with 127.0.0.1", code, stderr, stdout)
 	}
 }

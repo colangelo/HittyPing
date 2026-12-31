@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	flag "github.com/spf13/pflag"
 )
 
 const setupTime = 35 * time.Millisecond
@@ -64,5 +66,40 @@ func TestHTTP2_OneConnectionPerRequest(t *testing.T) {
 	var fastest int64
 	if _, err := fmt.Sscanf(times, "%d/", &fastest); err != nil || fastest < setupTime.Milliseconds() {
 		t.Errorf("fastest answer %d ms (%v); want at least the %v of a connection setup", fastest, err, setupTime)
+	}
+}
+
+// A request that starts just when the connection of another one gets ready must not
+// take it: it would be timed without a TLS handshake. That is a short moment, hence
+// many requests without a pause.
+func TestHTTP2_NoRequestTakesAnothersConnection(t *testing.T) {
+	t.Parallel()
+	const workers, each = 16, 100
+	addr, _ := startTCP(t, "tls+h2", nil)
+	flags := flag.NewFlagSet("hp", flag.ContinueOnError)
+	o := defineFlags(flags)
+	if err := flags.Parse([]string{"-2", "-k", "-t", "30s"}); err != nil {
+		t.Fatal(err)
+	}
+	m := newMonitor(o, &plainView{o: o}, &target{host: addr, proto: protoHTTP2})
+	var taken atomic.Int32
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for range each {
+				r := m.prepare(m.watches[0])()
+				if r.err != nil {
+					t.Error(r.err)
+					return
+				}
+				if r.timing.tls == 0 {
+					taken.Add(1)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	if n := taken.Load(); n > 0 {
+		t.Errorf("%d of %d requests had no handshake of their own", n, workers*each)
 	}
 }

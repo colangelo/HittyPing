@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net"
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 // target is what hp watches, and how.
@@ -37,13 +39,16 @@ func newTargets(args []string, proto int) ([]*target, error) {
 	return ts, nil
 }
 
-// resolveAll looks up all targets at the same time. It returns those that have
+// resolveAll looks up all targets at the same time, for limit at most: a resolver
+// that does not answer would hold up the start for long. It returns those that have
 // an address, and the errors of the others.
-func resolveAll(ts []*target) (found []*target, errs []error) {
+func resolveAll(ts []*target, limit time.Duration) (found []*target, errs []error) {
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
 	results := make([]error, len(ts))
 	var wg sync.WaitGroup
 	for i, t := range ts {
-		wg.Go(func() { results[i] = t.resolve() })
+		wg.Go(func() { results[i] = t.resolve(ctx) })
 	}
 	wg.Wait()
 	for i, err := range results {
@@ -75,13 +80,13 @@ func newTarget(arg string, proto int) (*target, error) {
 }
 
 // resolve finds the address of the host.
-func (t *target) resolve() error {
+func (t *target) resolve(ctx context.Context) error {
 	name := hostname(t.host)
 	// Resolve hostname to IP for display (and validate it exists).
 	// Skipped when the requests go through a proxy: the proxy resolves the
 	// host (e.g. socks5h), so the local resolver may legitimately fail.
 	if net.ParseIP(name) == nil && !viaProxy(t.url()) {
-		ips, err := net.LookupHost(name)
+		ips, err := net.DefaultResolver.LookupHost(ctx, name)
 		if err != nil {
 			return fmt.Errorf("cannot resolve %s: %v", name, err)
 		}

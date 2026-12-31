@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"regexp"
 	"slices"
@@ -215,6 +216,53 @@ func TestBlock_KeepsOneRow(t *testing.T) {
 				t.Errorf("%q: %d results kept, room for %d, %d counted; want one row of %d", args, len(b.results), cap(b.results), b.stats.count, row)
 			}
 		}
+	}
+}
+
+// A probe that found nothing is not the last one: hp looks again after the next
+// lost request, as the host may be back with another protocol.
+func TestTargets_ProbesAgain(t *testing.T) {
+	flags := flag.NewFlagSet("hp", flag.ContinueOnError)
+	o := defineFlags(flags)
+	if err := flags.Parse([]string{"-D"}); err != nil {
+		t.Fatal(err)
+	}
+	o.several = true
+	l, err := net.Listen("tcp", closedPort(t)) // the port that opens later
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	_ = l.Close()
+	m := newMonitor(o, newLines(o, nil), &target{host: addr, proto: protoHTTPS}, &target{host: "b.test", proto: protoHTTPS})
+	m.loop.done, m.loop.quit = make(chan func() bool), make(chan struct{})
+	defer close(m.loop.quit)
+	w := m.watches[0]
+	lose := func(n int) {
+		for range n {
+			m.handle(w, result{err: io.EOF, proto: protoHTTPS})
+		}
+		select {
+		case done := <-m.loop.done:
+			done()
+		case <-time.After(20 * time.Second):
+			t.Fatal("no probe")
+		}
+	}
+	captureStdout(t, func() {
+		lose(3)
+		if w.target.proto != protoHTTPS {
+			t.Errorf("nobody answers, and hp goes on with %s", protoNames[w.target.proto])
+		}
+		if l, err = net.Listen("tcp", addr); err != nil {
+			t.Skipf("the port is taken: %v", err)
+		}
+		defer func() { _ = l.Close() }()
+		go func() { _ = http.Serve(l, nil) }()
+		lose(1)
+	})
+	if w.target.proto != protoHTTP1 {
+		t.Errorf("the host answers over plain HTTP, and hp goes on with %s", protoNames[w.target.proto])
 	}
 }
 

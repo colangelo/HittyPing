@@ -244,6 +244,19 @@ func TestDowngrade_NotAfterASuccess(t *testing.T) {
 	}
 }
 
+// The probe is for the protocols below the one that failed, not for that one: here
+// it would answer now, and hp would stay with it.
+func TestDowngrade_NotToTheSameProtocol(t *testing.T) {
+	t.Parallel()
+	addr, got := startTCP(t, "tls+h2", nil)
+	if p := lowerWorkingProto(addr, protoHTTP2, protoHTTPS, 20*time.Second, true); p != protoHTTPS {
+		t.Errorf("from HTTP/2 to %s; want HTTPS", protoNames[p])
+	}
+	if p := got.protocols(); p != "HTTP/1.1" {
+		t.Errorf("the server was asked in %q; want HTTP/1.1 alone", p)
+	}
+}
+
 func TestTargetForms(t *testing.T) {
 	t.Parallel()
 	plain, _ := startTCP(t, "plain", nil)

@@ -6,18 +6,25 @@ import (
 	"io"
 	"log"
 	"os"
+	"time"
 
 	flag "github.com/spf13/pflag"
 )
 
-const version = "0.15.0"
+const version = "0.15.1"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
 
 // exitLoss is the exit code when more was lost than --max-loss allows. 1 and 2
-// are wrong use, so that a script can tell a mistake from an outage.
+// are wrong use, or output that cannot be written, so that a script can tell them
+// from an outage.
 const exitLoss = 3
+
+// minLookup is how long the lookup of the names at the start may take, or -t when
+// that is longer. It is the first one, with nothing cached, so a short -t is not
+// about it.
+const minLookup = 5 * time.Second
 
 func main() {
 	// Silence quic-go UDP buffer warnings that corrupt terminal display
@@ -51,7 +58,7 @@ func main() {
 	if err != nil {
 		refuse("Error: " + err.Error())
 	}
-	targets, errs := resolveAll(targets)
+	targets, errs := resolveAll(targets, max(*o.timeout, minLookup))
 	for _, err := range errs {
 		fmt.Fprintln(os.Stderr, "Error: "+err.Error())
 	}
@@ -60,6 +67,10 @@ func main() {
 	}
 	m := newMonitor(o, o.newView(len(targets)), targets...)
 	m.run()
+	if stdout.err != nil {
+		fmt.Fprintln(os.Stderr, "Error: cannot write the output: "+stdout.err.Error())
+		os.Exit(1)
+	}
 	if len(errs) > 0 {
 		os.Exit(1)
 	}
