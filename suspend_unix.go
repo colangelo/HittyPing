@@ -4,7 +4,9 @@ package main
 
 import (
 	"os"
+	"slices"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -30,13 +32,22 @@ func suspend(ch <-chan os.Signal) (interrupted bool) {
 	if err := syscall.Kill(syscall.Getpid(), syscall.SIGSTOP); err != nil {
 		return false
 	}
-	for s := range ch {
-		if s == os.Interrupt {
-			return true
-		}
-		if s == syscall.SIGCONT {
+	var resumed <-chan time.Time
+	for {
+		select {
+		case <-resumed:
 			return false
+		case s := <-ch:
+			switch {
+			case s == os.Interrupt:
+				return true
+			case s == syscall.SIGCONT:
+				// The kill of a shell sends SIGTERM and then this one, and here
+				// they can come in the other order.
+				resumed = time.After(20 * time.Millisecond)
+			case slices.Contains(endSignals(), s):
+				endBy(s) // without a word: the terminal is the shell's
+			}
 		}
 	}
-	return false
 }

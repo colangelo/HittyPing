@@ -136,13 +136,13 @@ func (v *plainView) result(w *watch, r result) {
 	if v.o.several {
 		outcome = fmt.Sprintf("%s  %s", padded(w.target.name(), v.nameWidth), outcome)
 	}
-	fmt.Printf("%s  %s\n", r.sentAt.Format("2006-01-02 15:04:05"), outcome)
+	stdout.printf("%s  %s\n", r.sentAt.Format("2006-01-02 15:04:05"), outcome)
 }
 
 func (v *plainView) downgraded(w *watch) {
 	switch {
 	case v.o.showsHeader() && v.o.several:
-		fmt.Printf("%s↓ %s: downgrading to %s (3 initial failures)%s\n", yellow, w.target.name(), protoNames[w.target.proto], reset)
+		stdout.printf("%s↓ %s: downgrading to %s (3 initial failures)%s\n", yellow, w.target.name(), protoNames[w.target.proto], reset)
 	case v.o.showsHeader():
 		printDowngrade(w.target)
 		printTarget(w.target)

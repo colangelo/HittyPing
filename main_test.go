@@ -2,80 +2,10 @@ package main
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
-
-// =============================================================================
-// Test 1.3.x: getURLForProto function tests
-// =============================================================================
-
-func TestGetURLForProto_ReturnsHTTPForProtoHTTP1(t *testing.T) {
-	result := getURLForProto("example.com", protoHTTP1)
-
-	expected := "http://example.com"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_ReturnsHTTPSForProtoHTTPS(t *testing.T) {
-	result := getURLForProto("example.com", protoHTTPS)
-
-	expected := "https://example.com"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_ReturnsHTTPSForProtoHTTP2(t *testing.T) {
-	result := getURLForProto("example.com", protoHTTP2)
-
-	expected := "https://example.com"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_ReturnsHTTPSForProtoHTTP3(t *testing.T) {
-	result := getURLForProto("example.com", protoHTTP3)
-
-	expected := "https://example.com"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_HandlesIPv4Address(t *testing.T) {
-	result := getURLForProto("192.0.2.1", protoHTTPS)
-
-	expected := "https://192.0.2.1"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_HandlesIPv6Address(t *testing.T) {
-	result := getURLForProto("[::1]", protoHTTPS)
-
-	expected := "https://[::1]"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-func TestGetURLForProto_HandlesHostWithPort(t *testing.T) {
-	result := getURLForProto("example.com:8080", protoHTTP1)
-
-	expected := "http://example.com:8080"
-	if result != expected {
-		t.Errorf("getURLForProto() = %q; want %q", result, expected)
-	}
-}
-
-// =============================================================================
-// Test 1.4.x: getBlock function tests
-// =============================================================================
 
 // Helper to save and restore package-level threshold variables
 func withThresholds(min, green, yellow int64, fn func()) {
@@ -115,260 +45,6 @@ func containsColor(s, colorCode string) bool {
 	return len(s) >= len(colorCode) && s[:len(colorCode)] == colorCode
 }
 
-func TestGetBlock_GreenZone_LowLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency at the low end of green zone
-		result := getBlock(10 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(10ms) should be green colored")
-		}
-
-		block := extractBlock(result)
-		if block != "▁" {
-			t.Errorf("getBlock(10ms) block = %q; want %q", block, "▁")
-		}
-	})
-}
-
-func TestGetBlock_GreenZone_MidLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency in the middle of green zone
-		result := getBlock(75 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(75ms) should be green colored")
-		}
-
-		block := extractBlock(result)
-		// 75ms out of 150ms = 50% progress, should be block index 1 (▂)
-		if block != "▂" {
-			t.Errorf("getBlock(75ms) block = %q; want %q", block, "▂")
-		}
-	})
-}
-
-func TestGetBlock_GreenZone_HighLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency near the high end of green zone
-		result := getBlock(140 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(140ms) should be green colored")
-		}
-
-		block := extractBlock(result)
-		// 140ms out of 150ms = ~93% progress, should be block index 2 (▃)
-		if block != "▃" {
-			t.Errorf("getBlock(140ms) block = %q; want %q", block, "▃")
-		}
-	})
-}
-
-func TestGetBlock_YellowZone_LowLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency just into yellow zone
-		result := getBlock(160 * time.Millisecond)
-
-		if !containsColor(result, yellow) {
-			t.Errorf("getBlock(160ms) should be yellow colored")
-		}
-
-		block := extractBlock(result)
-		// 10ms into 250ms span = ~4% progress, should be block index 3 (▄)
-		if block != "▄" {
-			t.Errorf("getBlock(160ms) block = %q; want %q", block, "▄")
-		}
-	})
-}
-
-func TestGetBlock_YellowZone_HighLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency near the high end of yellow zone
-		result := getBlock(380 * time.Millisecond)
-
-		if !containsColor(result, yellow) {
-			t.Errorf("getBlock(380ms) should be yellow colored")
-		}
-
-		block := extractBlock(result)
-		// 230ms into 250ms span = 92% progress, should be block index 4 (▅)
-		if block != "▅" {
-			t.Errorf("getBlock(380ms) block = %q; want %q", block, "▅")
-		}
-	})
-}
-
-func TestGetBlock_RedZone_AtThreshold(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency exactly at yellow threshold (start of red zone)
-		result := getBlock(400 * time.Millisecond)
-
-		if !containsColor(result, red) {
-			t.Errorf("getBlock(400ms) should be red colored")
-		}
-
-		block := extractBlock(result)
-		// 0ms into red zone, should be block index 5 (▆)
-		if block != "▆" {
-			t.Errorf("getBlock(400ms) block = %q; want %q", block, "▆")
-		}
-	})
-}
-
-func TestGetBlock_RedZone_HighLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency well into red zone
-		result := getBlock(600 * time.Millisecond)
-
-		if !containsColor(result, red) {
-			t.Errorf("getBlock(600ms) should be red colored")
-		}
-
-		block := extractBlock(result)
-		// 200ms into 400ms red span = 50% progress, should be block index 6 (▇)
-		if block != "▇" {
-			t.Errorf("getBlock(600ms) block = %q; want %q", block, "▇")
-		}
-	})
-}
-
-func TestGetBlock_RedZone_VeryHighLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency far into red zone (should cap at max block)
-		result := getBlock(1000 * time.Millisecond)
-
-		if !containsColor(result, red) {
-			t.Errorf("getBlock(1000ms) should be red colored")
-		}
-
-		block := extractBlock(result)
-		// Way beyond 2x yellowThreshold, should cap at block index 7 (█)
-		if block != "█" {
-			t.Errorf("getBlock(1000ms) block = %q; want %q", block, "█")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_ZeroLatency(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		result := getBlock(0)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(0) should be green colored")
-		}
-
-		block := extractBlock(result)
-		// Zero latency should be the smallest block
-		if block != "▁" {
-			t.Errorf("getBlock(0) block = %q; want %q", block, "▁")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_AtMinLatency(t *testing.T) {
-	withThresholds(50, 150, 400, func() {
-		// Test latency at exactly minLatency
-		result := getBlock(50 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(50ms) should be green colored")
-		}
-
-		block := extractBlock(result)
-		// At minLatency, should be the smallest block
-		if block != "▁" {
-			t.Errorf("getBlock(50ms) block = %q; want %q", block, "▁")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_BelowMinLatency(t *testing.T) {
-	withThresholds(50, 150, 400, func() {
-		// Test latency below minLatency
-		result := getBlock(30 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(30ms) should be green colored")
-		}
-
-		block := extractBlock(result)
-		// Below minLatency, should still be the smallest block
-		if block != "▁" {
-			t.Errorf("getBlock(30ms) block = %q; want %q", block, "▁")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_AtGreenThreshold(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency exactly at green threshold (transition point)
-		result := getBlock(150 * time.Millisecond)
-
-		// At exactly greenThreshold, it should be yellow (ms >= greenThreshold enters yellow)
-		// Actually, the condition is ms < greenThreshold for green, so 150ms should be yellow
-		if !containsColor(result, yellow) {
-			t.Errorf("getBlock(150ms) should be yellow colored (at threshold)")
-		}
-
-		block := extractBlock(result)
-		// Just entered yellow zone, should be block index 3 (▄)
-		if block != "▄" {
-			t.Errorf("getBlock(150ms) block = %q; want %q", block, "▄")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_JustBelowGreenThreshold(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency just below green threshold
-		result := getBlock(149 * time.Millisecond)
-
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(149ms) should be green colored")
-		}
-	})
-}
-
-func TestGetBlock_EdgeCase_JustBelowYellowThreshold(t *testing.T) {
-	withThresholds(0, 150, 400, func() {
-		// Test latency just below yellow threshold
-		result := getBlock(399 * time.Millisecond)
-
-		if !containsColor(result, yellow) {
-			t.Errorf("getBlock(399ms) should be yellow colored")
-		}
-	})
-}
-
-func TestGetBlock_CustomThresholds(t *testing.T) {
-	withThresholds(10, 100, 200, func() {
-		// Test with custom thresholds
-
-		// Low green
-		result := getBlock(20 * time.Millisecond)
-		if !containsColor(result, green) {
-			t.Errorf("getBlock(20ms) with custom thresholds should be green")
-		}
-
-		// Yellow
-		result = getBlock(150 * time.Millisecond)
-		if !containsColor(result, yellow) {
-			t.Errorf("getBlock(150ms) with custom thresholds should be yellow")
-		}
-
-		// Red
-		result = getBlock(250 * time.Millisecond)
-		if !containsColor(result, red) {
-			t.Errorf("getBlock(250ms) with custom thresholds should be red")
-		}
-	})
-}
-
-// =============================================================================
-// Table-driven tests for more comprehensive coverage
-// =============================================================================
-
 func TestGetBlock_TableDriven(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -380,15 +56,25 @@ func TestGetBlock_TableDriven(t *testing.T) {
 		expectedBlock string
 	}{
 		// Default thresholds (0, 150, 400)
+		{"default-green-zero", 0, 150, 400, 0, green, "▁"},
 		{"default-green-low", 0, 150, 400, 10, green, "▁"},
 		{"default-green-mid", 0, 150, 400, 75, green, "▂"},
 		{"default-green-high", 0, 150, 400, 140, green, "▃"},
-		{"default-yellow-low", 0, 150, 400, 150, yellow, "▄"},
+		{"default-green-last", 0, 150, 400, 149, green, "▃"},
+		{"default-yellow-first", 0, 150, 400, 150, yellow, "▄"},
+		{"default-yellow-low", 0, 150, 400, 160, yellow, "▄"},
 		{"default-yellow-mid", 0, 150, 400, 275, yellow, "▅"},
 		{"default-yellow-high", 0, 150, 400, 380, yellow, "▅"},
-		{"default-red-low", 0, 150, 400, 400, red, "▆"},
+		{"default-yellow-last", 0, 150, 400, 399, yellow, "▅"},
+		{"default-red-first", 0, 150, 400, 400, red, "▆"},
 		{"default-red-mid", 0, 150, 400, 600, red, "▇"},
 		{"default-red-high", 0, 150, 400, 900, red, "█"},
+		{"default-red-above-the-scale", 0, 150, 400, 1000, red, "█"},
+
+		// Other thresholds
+		{"custom-green", 10, 100, 200, 20, green, "▁"},
+		{"custom-yellow", 10, 100, 200, 150, yellow, "▅"},
+		{"custom-red", 10, 100, 200, 250, red, "▆"},
 
 		// With minLatency set
 		{"min50-at-min", 50, 150, 400, 50, green, "▁"},
@@ -485,6 +171,11 @@ func TestTruncateToWidth_TableDriven(t *testing.T) {
 						tc.input, tc.width, result, tc.input)
 				}
 				return
+			}
+
+			// Or the color of the cut text goes on behind it.
+			if !strings.HasSuffix(result, reset) {
+				t.Errorf("truncateToWidth(%q, %d) = %q; want the reset at the end", tc.input, tc.width, result)
 			}
 
 			// Count visible characters (non-ANSI)

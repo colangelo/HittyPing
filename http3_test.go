@@ -40,14 +40,19 @@ func startHTTP3(t *testing.T) (addr string, got *seen) {
 
 func startHTTP3Handler(t *testing.T, handler http.HandlerFunc) (addr string, got *seen) {
 	t.Helper()
-	cert := httptest.NewUnstartedServer(nil)
-	cert.Config.ErrorLog = log.New(io.Discard, "", 0)
-	cert.StartTLS()
-	defer cert.Close()
 	udp, err := net.ListenPacket("udp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return udp.LocalAddr().String(), serveHTTP3(t, udp, handler)
+}
+
+func serveHTTP3(t *testing.T, udp net.PacketConn, handler http.HandlerFunc) (got *seen) {
+	t.Helper()
+	cert := httptest.NewUnstartedServer(nil)
+	cert.Config.ErrorLog = log.New(io.Discard, "", 0)
+	cert.StartTLS()
+	defer cert.Close()
 	got = &seen{}
 	s := &http3.Server{
 		TLSConfig: http3.ConfigureTLSConfig(cert.TLS),
@@ -59,7 +64,7 @@ func startHTTP3Handler(t *testing.T, handler http.HandlerFunc) (addr string, got
 	}
 	go func() { _ = s.Serve(udp) }()
 	t.Cleanup(func() { _ = s.Close(); _ = udp.Close() })
-	return udp.LocalAddr().String(), got
+	return got
 }
 
 // Each request is timed with its connection setup, as over TCP.

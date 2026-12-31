@@ -29,7 +29,23 @@ const (
 )
 
 // slowResolver answers every name with 127.0.0.1, late.
-func slowResolver(t *testing.T) *net.Resolver {
+func slowResolver(t *testing.T) *net.Resolver { return fakeResolver(t, dnsDelay, false) }
+
+// fakeResolver answers every name with 127.0.0.1, and with ::1 as well if both.
+func fakeResolver(t *testing.T, delay time.Duration, both bool) *net.Resolver {
+	t.Helper()
+	return resolverAt(startDNS(t, delay, both))
+}
+
+// resolverAt asks the DNS server at addr.
+func resolverAt(addr string) *net.Resolver {
+	return &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		var d net.Dialer
+		return d.DialContext(ctx, "udp", addr)
+	}}
+}
+
+func startDNS(t *testing.T, delay time.Duration, both bool) (addr string) {
 	t.Helper()
 	udp, err := net.ListenPacket("udp", "127.0.0.1:0")
 	if err != nil {
@@ -55,17 +71,20 @@ func slowResolver(t *testing.T) *net.Resolver {
 					Body:   &dnsmessage.AResource{A: [4]byte{127, 0, 0, 1}},
 				}}
 			}
+			if q.Type == dnsmessage.TypeAAAA && both {
+				answer.Answers = []dnsmessage.Resource{{
+					Header: dnsmessage.ResourceHeader{Name: q.Name, Type: q.Type, Class: q.Class},
+					Body:   &dnsmessage.AAAAResource{AAAA: [16]byte{15: 1}},
+				}}
+			}
 			out, err := answer.Pack()
 			if err != nil {
 				continue
 			}
-			go func() { wait(dnsDelay); _, _ = udp.WriteTo(out, from) }()
+			go func() { wait(delay); _, _ = udp.WriteTo(out, from) }()
 		}
 	}()
-	return &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
-		var d net.Dialer
-		return d.DialContext(ctx, "udp", udp.LocalAddr().String())
-	}}
+	return udp.LocalAddr().String()
 }
 
 // startSlow starts a server that is late in the TLS handshake and in its answer.

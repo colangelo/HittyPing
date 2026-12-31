@@ -4,6 +4,8 @@ package main
 
 import (
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"strings"
 	"syscall"
@@ -54,6 +56,58 @@ func TestInterrupt_OneSummaryAndNoRace(t *testing.T) {
 				t.Errorf("summary says %d requests, but no stats line shows them", total)
 			}
 		})
+	}
+}
+
+// startNoProbeAnswer starts a server that closes TLS at once and never answers plain
+// HTTP. So with -D hp loses 3 requests and then waits for its probe. probed gets a
+// value when that arrives.
+func startNoProbeAnswer(t *testing.T) (addr string, probed <-chan struct{}) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	arrived := make(chan struct{}, 1)
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = c.Close() }()
+				first := make([]byte, 1)
+				if _, err := c.Read(first); err != nil || first[0] != 'H' {
+					return
+				}
+				arrived <- struct{}{}
+				_, _ = io.Copy(io.Discard, c)
+			}()
+		}
+	}()
+	return l.Addr().String(), arrived
+}
+
+// Ctrl+C while hp waits for the answer to a probe ends the run, and what was typed
+// before is not for the shell, as at any other time.
+func TestInterrupt_DuringADowngrade(t *testing.T) {
+	t.Parallel()
+	addr, probed := startNoProbeAnswer(t)
+	p := startInPTY(t, 200, []string{"HP_TEST_JOB_SHELL=1"}, "-D", "-i", "10ms", "-t", "60s", addr)
+	select {
+	case <-probed:
+	case <-time.After(20 * time.Second):
+		t.Fatalf("no probe, output: %q", p.output())
+	}
+	p.typeKeys("late\n\x03")
+	out := p.finish()
+	if strings.Contains(out, "typed:") {
+		t.Errorf("the shell got the keys: %q", out[max(0, len(out)-60):])
+	}
+	if !strings.Contains(out, "3 requests, 0 ok, 3 failed") {
+		t.Errorf("want the summary of 3 lost requests: %q", out)
 	}
 }
 

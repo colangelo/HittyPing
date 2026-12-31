@@ -2,6 +2,16 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.15.1] - 2026-12-31
+
+### Fixed
+
+- The lookup of the names at the start takes 5 s at most, or `-t` when that is longer. With a resolver that did not answer, hp showed nothing for up to 40 s, and one such name held up all targets
+- When the output cannot be written, for example on a full disk, hp stops with a line on stderr and exit code 1. It used to go on, and to exit with 0
+- When the reader of the output has stopped, for example a program behind the pipe, a second Ctrl+C ends hp, with exit code 130. Nothing but `kill` did
+- SIGTERM and SIGHUP (`kill`, a closed window) end hp with its summary, and Ctrl-\ without one. All of them give the terminal back: it used to stay without echo. The exit status still tells the signal
+- `-3` tries a second address, IPv6 after IPv4, when the first one does not answer within 300 ms or fails, as the other protocols do. A host with one dead address looked lost
+
 ## [0.15.0] - 2026-12-31
 
 ### Added

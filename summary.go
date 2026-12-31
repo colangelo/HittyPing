@@ -36,17 +36,17 @@ func printFinal(url string, s *stats) {
 		minMs = 0
 	}
 
-	fmt.Printf("\n%s--- %s hp statistics ---%s\n", gray, url, reset)
-	fmt.Printf("%d requests, %d ok, %d failed, %d%% loss\n", total, s.count, s.failures, lossPct)
+	stdout.printf("\n%s--- %s hp statistics ---%s\n", gray, url, reset)
+	stdout.printf("%d requests, %d ok, %d failed, %d%% loss\n", total, s.count, s.failures, lossPct)
 	if s.count > 0 {
-		fmt.Printf("round-trip min/avg/max = %d/%d/%d ms\n", minMs, avg.Milliseconds(), s.max.Milliseconds())
+		stdout.printf("round-trip min/avg/max = %d/%d/%d ms\n", minMs, avg.Milliseconds(), s.max.Milliseconds())
 		if s.showTiming {
-			fmt.Println(s.timing.average(s.count))
+			stdout.println(s.timing.average(s.count))
 		}
 	}
 
 	if s.failures > 0 {
-		fmt.Printf("%stimeline:%s\n", gray, reset)
+		stdout.printf("%stimeline:%s\n", gray, reset)
 		printPeriods(s)
 	}
 }
@@ -57,8 +57,8 @@ func printTable(ws []*watch) {
 	for _, w := range ws {
 		width = max(width, textWidth(w.target.name()))
 	}
-	fmt.Printf("\n%s--- %s, hp statistics ---%s\n", gray, numbered(len(ws), "target"), reset)
-	fmt.Printf("%s%*s  requests  lost  loss  min/avg/max ms%s\n", gray, width, "", reset)
+	stdout.printf("\n%s--- %s, hp statistics ---%s\n", gray, numbered(len(ws), "target"), reset)
+	stdout.printf("%s%*s  requests  lost  loss  min/avg/max ms%s\n", gray, width, "", reset)
 	for _, w := range ws {
 		s, times := w.stats, "-"
 		total := s.count + s.failures
@@ -66,19 +66,19 @@ func printTable(ws []*watch) {
 			avg := s.total / time.Duration(s.count)
 			times = fmt.Sprintf("%d/%d/%d", s.min.Milliseconds(), avg.Milliseconds(), s.max.Milliseconds())
 		}
-		fmt.Printf("%s  %8d  %4d  %3d%%  %s\n", padded(w.target.name(), width), total, s.failures, s.failures*100/max(total, 1), times)
+		stdout.printf("%s  %8d  %4d  %3d%%  %s\n", padded(w.target.name(), width), total, s.failures, s.failures*100/max(total, 1), times)
 	}
 	if ws[0].stats.showTiming {
-		fmt.Println()
+		stdout.println()
 		for _, w := range ws {
 			if w.stats.count > 0 {
-				fmt.Printf("%s  %s\n", padded(w.target.name(), width), w.stats.timing.average(w.stats.count))
+				stdout.printf("%s  %s\n", padded(w.target.name(), width), w.stats.timing.average(w.stats.count))
 			}
 		}
 	}
 	for _, w := range ws {
 		if w.stats.failures > 0 {
-			fmt.Printf("\n%s%s timeline:%s\n", gray, w.target.name(), reset)
+			stdout.printf("\n%s%s timeline:%s\n", gray, w.target.name(), reset)
 			printPeriods(w.stats)
 		}
 	}
@@ -101,7 +101,7 @@ func printPeriods(s *stats) {
 	for i, p := range s.periods {
 		if i >= ends && i < ends+hidden {
 			if i == ends {
-				fmt.Printf("  %s... %d more ...%s\n", gray, hidden, reset)
+				stdout.printf("  %s... %d more ...%s\n", gray, hidden, reset)
 			}
 			continue
 		}
@@ -117,11 +117,11 @@ func printPeriods(s *stats) {
 			detail = fmt.Sprintf("(%d lost)", p.count)
 		}
 		if i == len(s.periods)-1 {
-			fmt.Printf("  %s  %s%s%s  %s← active%s\n", ts, color, label, reset, gray, reset)
+			stdout.printf("  %s  %s%s%s  %s← active%s\n", ts, color, label, reset, gray, reset)
 		} else {
 			end := s.periods[i+1].start
 			dur := fmtDuration(end.Sub(p.start))
-			fmt.Printf("  %s  %s%s%s  %6s %s\n", ts, color, label, reset, dur, detail)
+			stdout.printf("  %s  %s%s%s  %6s %s\n", ts, color, label, reset, dur, detail)
 		}
 	}
 }

@@ -190,7 +190,8 @@ round-trip min/avg/max = 21/22/24 ms
 average dns/connect/tls/first byte = 1.0/5.3/10.5/6.0 ms
 ```
 
-hp exits with 0 when a run ends, whatever was lost. With `--max-loss` it exits with 3 when more than that percentage was lost:
+hp exits with 0 when a run ends, whatever was lost, and with 1 for wrong use or when the output cannot be written (a full disk).
+With `--max-loss` it exits with 3 when more than that percentage was lost:
 
 ```bash
 hp -c 5 --max-loss 20 example.com && ./deploy.sh   # goes on when at most 1 of 5 was lost

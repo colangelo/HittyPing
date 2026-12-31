@@ -29,10 +29,12 @@ hp -c 10 a.example b.example         # several targets, 10 requests to each
   A user name or password in the target is refused too. (Up to 0.12 hp took no path, and used HTTPS for `http://x`.)
 - Exit code: `0` when the run ends, also at 100% loss unless `--max-loss` is given. `1` for a value hp refuses or a host
   that does not resolve, `2` for a flag it cannot parse (`-c ten`, an unknown flag): then nothing was sent. `3` when more
-  was lost than `--max-loss` allows. With several targets `1` can also come after a run, see below.
+  was lost than `--max-loss` allows. With several targets `1` can also come after a run, see below. It comes too when the
+  output cannot be written (a full disk): hp stops with one line on stderr, before `3`, and the file is cut short.
 - As a condition in a script: `hp -c 5 --max-loss 20 example.com && deploy` goes on when at most 1 of the 5 was lost.
   `--max-loss 0` allows no loss. It counts the requests of the summary, also after Ctrl+C; a run ended before its first
   result has lost nothing and exits 0.
+- When nobody reads the output any more, hp cannot write its summary and ends only at the second Ctrl+C, with `130`.
 - Through a pipe or into a file (so in most agent tools) hp writes plain text: the header, one line per request, then the
   **exit summary**. No bar, no colors, no cursor movement; `-b`, `--fail-style` and `--legend` change nothing there.
   Read the summary for the result, and the lines for when each request was sent and how long it took. `-Q` hides the
@@ -147,7 +149,8 @@ $ hp --json -c 3 example.com
 | `protocol` | connected, but no valid answer in the wanted protocol: closed connection, broken answer, more than 256 KB of header, no HTTP/2 with `-2` |
 | `other` | anything else, for example no route to the host |
 
-- The summary comes also after Ctrl+C (SIGINT). `-Q` leaves it out. A run killed another way has none.
+- The summary comes also after Ctrl+C (SIGINT), SIGTERM and SIGHUP. `-Q` leaves it out. After SIGTERM and SIGHUP the exit
+  status is that of the signal (143 and 129 in a shell). A run killed another way has no summary.
 - Wrong use, and a name that does not resolve at the start, give no JSON: one line on stderr and exit 1.
 - The flags of the bar change nothing here.
 
@@ -169,7 +172,8 @@ average dns/connect/tls/first byte = 1.0/5.3/10.5/6.0 ms
 | first byte | there, to the answer | the application behind the server is slow |
 
 HTTP/3 has no separate connect: QUIC connects and does TLS in one handshake. With `-3` that is `quic handshake` in the
-summary and `tls_ms` in `--json`, without `connect_ms`.
+summary and `tls_ms` in `--json`, without `connect_ms`. When the first address of a host (IPv4) is silent for 300 ms, hp
+tries its IPv6 address as well, and that wait is in this part: many answers just over 300 ms can mean one dead address.
 
 ## The bar
 
@@ -197,7 +201,7 @@ Only on a terminal.
 | `-c`, `--count` | 0 | requests to send, 0 = until Ctrl+C |
 | `-i`, `--interval` | 1s | time from one request's start to the next, at least 10ms |
 | `-j`, `--jitter` | 0 | add a random 0..N to each interval |
-| `-t`, `--timeout` | 5s | per-request timeout, more than 0 |
+| `-t`, `--timeout` | 5s | per-request timeout, more than 0. The lookup of the names at the start may take 5 s, or `-t` when that is longer |
 | `-1`, `--http` | | plain HTTP/1.1 (`http://`) |
 | `-2`, `--http2` | | require HTTP/2; a response on another protocol counts as a failure |
 | `-3`, `--http3` | | HTTP/3 over QUIC (UDP 443) |
