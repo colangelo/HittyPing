@@ -60,15 +60,16 @@ func TestBar_KeepsOneRow(t *testing.T) {
 func TestLinesAndJSON_KeepNoCells(t *testing.T) {
 	flags := flag.NewFlagSet("hp", flag.ContinueOnError)
 	o := defineFlags(flags)
-	for _, v := range []view{plainView{o}, &jsonView{o: o, out: json.NewEncoder(io.Discard)}} {
-		m := newMonitor(o, &target{host: "a.test", proto: protoHTTPS}, v)
+	for _, v := range []view{&plainView{o: o}, &jsonView{o: o, out: json.NewEncoder(io.Discard)}} {
+		m := newMonitor(o, v, &target{host: "a.test", proto: protoHTTPS})
+		w := m.watches[0]
 		captureStdout(t, func() {
 			for range 1000 {
-				m.handle(result{rtt: time.Millisecond, proto: protoHTTPS})
+				m.handle(w, result{rtt: time.Millisecond, proto: protoHTTPS})
 			}
 		})
-		if len(m.stats.blocks) != 0 || m.stats.count != 1000 {
-			t.Errorf("%T: %d cells after %d requests; want none", v, len(m.stats.blocks), m.stats.count)
+		if len(w.stats.blocks) != 0 || w.stats.count != 1000 {
+			t.Errorf("%T: %d cells after %d requests; want none", v, len(w.stats.blocks), w.stats.count)
 		}
 	}
 }

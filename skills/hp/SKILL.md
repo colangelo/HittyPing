@@ -1,12 +1,12 @@
 ---
 name: hp
 description: >-
-  Use when checking or watching a host's HTTP(S) latency or reachability with hp (hittyping, prettyping for HTTP): run a bounded probe, pick protocol, thresholds or display flags, or read its output (the lines per request, the glyph bar, the stats line, the exit summary and its UP/DOWN timeline). `hp --skill` prints this guide from the binary.
+  Use when checking or watching the HTTP(S) latency or reachability of one or more hosts with hp (hittyping, prettyping for HTTP): run a bounded probe, pick protocol, thresholds or display flags, or read its output (the lines per request, the glyph bar, the stats line, the exit summary and its UP/DOWN timeline). `hp --skill` prints this guide from the binary.
 ---
 
 # hp: HTTP(S) latency monitor
 
-hp sends one `HEAD` request at a time to a host and draws each round-trip as a colored glyph, like prettyping does for
+hp sends one `HEAD` request per interval to a host, or to each of several, and draws each round-trip as a colored glyph, like prettyping does for
 ping. It measures the full request (DNS, TCP, TLS, response headers) on a fresh connection every time (keep-alive is
 off), so numbers are higher than ICMP ping and include the TLS handshake. Any HTTP response is a success, a `503` or
 an unfollowed `301` included: hp measures reachability and latency, not health.
@@ -18,17 +18,18 @@ hp runs until Ctrl+C unless `-c` is given. An agent always passes `-c`:
 ```bash
 hp -c 10 -q cloudflare.com           # 10 requests, then the exit summary
 hp -c 30 -i 500ms -t 2s -q 8.8.8.8   # faster probe, shorter timeout
+hp -c 10 a.example b.example         # several targets, 10 requests to each
 ```
 
-- The argument is a host, an IP or `host:port`; IPv6 is bracketed for you. No argument means `1.1.1.1`. More than one
-  target is an error (exit 1): run one hp per host.
+- The argument is a host, an IP or `host:port`; IPv6 is bracketed for you. No argument means `1.1.1.1`. Several
+  arguments are several targets, see Several targets below. (Up to 0.14 more than one was an error.)
 - A path and a query are sent as given, for one endpoint of an API: `hp 'example.com/health?full=1'` (quote a `?` or `&`
   for the shell). hp sends HEAD, and any answer counts as ok, a 404 or 503 too: `--json` has the `status`.
 - The scheme comes from the flags. A leading `https://` is fine; `http://` needs `-1` and is refused without it (exit 1).
   A user name or password in the target is refused too. (Up to 0.12 hp took no path, and used HTTPS for `http://x`.)
 - Exit code: `0` when the run ends, also at 100% loss unless `--max-loss` is given. `1` for a value hp refuses or a host
   that does not resolve, `2` for a flag it cannot parse (`-c ten`, an unknown flag): then nothing was sent. `3` when more
-  was lost than `--max-loss` allows.
+  was lost than `--max-loss` allows. With several targets `1` can also come after a run, see below.
 - As a condition in a script: `hp -c 5 --max-loss 20 example.com && deploy` goes on when at most 1 of the 5 was lost.
   `--max-loss 0` allows no loss. It counts the requests of the summary, also after Ctrl+C; a run ended before its first
   result has lost nothing and exits 0.
@@ -66,10 +67,52 @@ timeline:
 
 The live stats line reads `failed/total (loss%) lost; min/avg/max ms; last: N ms`.
 
+## Several targets
+
+`hp -c 10 a.example b.example c.example` answers one question: is it that host, or is it the network here? At each
+interval hp sends one request to every target. When all lose the same requests, it is the network; when one does, it is
+that host.
+
+- Every flag holds for all targets: `-c` counts the requests to each. Protocols or thresholds per target do not exist.
+- In a pipe each line names its target. Lines of different targets come as their results do; those of one target are in
+  the order of sending. A target that does not answer holds up nobody.
+
+  ```text
+  HittyPing (v0.15.0) 2 targets (HTTPS)
+  2026-12-28 10:02:23  dns.google      17 ms
+  2026-12-28 10:02:23  cloudflare.com  21 ms
+  ```
+
+- The exit summary is a table, with a timeline for each target that lost something. `-` means that it never answered.
+  With `--timing` one line of averages per target follows the table.
+
+  ```text
+  --- 2 targets, hp statistics ---
+                  requests  lost  loss  min/avg/max ms
+  cloudflare.com        10     0    0%  21/22/24
+  dns.google            10     1   10%  17/19/25
+
+  dns.google timeline:
+    10:02:23  UP       4s (4 ok)
+    10:02:27  DOWN     1s (1 lost)
+    10:02:28  UP    ← active
+  ```
+
+- `--json` has one `summary` per target, in the order of the command line, and no total: with 3 targets the last 3 lines
+  are summaries. `target` tells the request lines apart.
+- `--max-loss` looks at each target alone: `3` when any of them lost more, so one dead host of ten counts.
+- A name that does not resolve is one line on stderr. The others run, and the exit code at the end is `1`, also when
+  `--max-loss` would give `3`. When none resolves nothing runs.
+- The same target twice is refused, and so is `-3` when one of the targets has a proxy (exit 1, nothing sent).
+- `-d` and `-D` step down each target alone.
+- On a terminal each target has a row with its name and live numbers, and its bar below. The same column is the same
+  moment in every bar. When all bars are full, a new block of bars starts below. That needs 20 columns and two rows per
+  target plus one; in a smaller window hp says so on stderr and writes lines.
+
 ## JSON for scripts
 
-`--json` writes JSON Lines: one object per request, in the order of sending, and a last one with the summary. It does so
-on a terminal too. Field names and values below stay as they are; new fields and new values of `error` may come.
+`--json` writes JSON Lines: one object per request, in the order of sending, and a last one with the summary (with several
+targets: one for each). It does so on a terminal too. Field names and values below stay as they are; new fields and new values of `error` may come.
 
 ```console
 $ hp --json -c 3 example.com

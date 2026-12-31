@@ -40,7 +40,7 @@ func TestNextSend(t *testing.T) {
 
 // A failure that takes 5 intervals must not stretch the time between sends:
 // one result per interval, like ping, during an outage as well.
-func TestRunFixedRate_OutageKeepsTheTimeScale(t *testing.T) {
+func TestLoop_OutageKeepsTheTimeScale(t *testing.T) {
 	const (
 		n        = 10
 		interval = 20 * time.Millisecond
@@ -48,18 +48,17 @@ func TestRunFixedRate_OutageKeepsTheTimeScale(t *testing.T) {
 	)
 	var got []result
 	start := time.Now()
-	runFixedRate(n,
-		func() time.Duration { return interval },
-		func() func() result {
+	(&loop{count: n, targets: 1,
+		gap: func() time.Duration { return interval },
+		prepare: func(int) func() result {
 			sentAt := time.Now()
 			return func() result {
 				time.Sleep(timeout)
 				return result{sentAt: sentAt, err: errors.New("timeout")}
 			}
 		},
-		func(r result) bool { got = append(got, r); return false },
-		signals{},
-	)
+		handle: func(_ int, r result) bool { got = append(got, r); return false },
+	}).run()
 	elapsed := time.Since(start)
 
 	if len(got) != n {
@@ -81,12 +80,12 @@ func TestRunFixedRate_OutageKeepsTheTimeScale(t *testing.T) {
 }
 
 // A slow request holds back faster later ones, so the bar stays in send order.
-func TestRunFixedRate_SlowRequestKeepsItsSlot(t *testing.T) {
+func TestLoop_SlowRequestKeepsItsSlot(t *testing.T) {
 	seq := 0
 	var order []int
-	runFixedRate(3,
-		func() time.Duration { return 5 * time.Millisecond },
-		func() func() result {
+	(&loop{count: 3, targets: 1,
+		gap: func() time.Duration { return 5 * time.Millisecond },
+		prepare: func(int) func() result {
 			i := seq
 			seq++
 			return func() result {
@@ -96,9 +95,8 @@ func TestRunFixedRate_SlowRequestKeepsItsSlot(t *testing.T) {
 				return result{rtt: time.Duration(i)}
 			}
 		},
-		func(r result) bool { order = append(order, int(r.rtt)); return false },
-		signals{},
-	)
+		handle: func(_ int, r result) bool { order = append(order, int(r.rtt)); return false },
+	}).run()
 	if len(order) != 3 || order[0] != 0 || order[1] != 1 || order[2] != 2 {
 		t.Errorf("handled order %v; want [0 1 2]", order)
 	}

@@ -2,11 +2,26 @@
 
 All notable changes to hp (hittyping) will be documented in this file.
 
+## [0.15.0] - 2026-12-31
+
+### Added
+
+- Several targets at once: `hp a b c`. Each has its bar with the live numbers above it, and all bars share one time axis: a fault of your own network is a column of `!` through all of them, a fault of one host is a row
+- With several targets the summary is a table, each line in a pipe names its target, and `--json` ends with one summary per target. `--max-loss` counts each target alone, and a name that does not resolve is an exit code of 1 at the end, while the others run
+
+### Changed
+
+- More than one target is no longer an error, but the same target twice is
+
+### Fixed
+
+- Ctrl+C and Ctrl-Z no longer drop the last piece of the bar when the terminal has not shown it yet
+
 ## [0.14.2] - 2026-12-30
 
 ### Changed
 
-- `go install` warns about versions up to 0.14.0, which are no longer published here
+- Go marks versions up to 0.14.0 as retracted: they are no longer published here. `go get` warns about them, and lists of versions leave them out
 
 ### Fixed
 

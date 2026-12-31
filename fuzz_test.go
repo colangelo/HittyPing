@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 var ansiEscape = regexp.MustCompile(`\x1b\[[^A-Za-z]*[A-Za-z]?`)
@@ -15,7 +16,11 @@ func FuzzTruncateToWidth(f *testing.F) {
 	f.Add("\x1b[1m42\x1b[0m \x1b[90mms\x1b[0m", 3)
 	f.Add("\x1b[12", 1)
 	f.Add("", 0)
+	f.Add("日本.example", 3)
 	f.Fuzz(func(t *testing.T, s string, w int) {
+		if !utf8.ValidString(s) {
+			return // without its escape codes it can be other characters
+		}
 		got := truncateToWidth(s, w)
 		if w <= 0 {
 			if got != reset {
@@ -27,10 +32,10 @@ func FuzzTruncateToWidth(f *testing.F) {
 		if !strings.HasPrefix(s, body) && !strings.HasPrefix(s, got) {
 			t.Fatalf("truncateToWidth(%q, %d) = %q; not a prefix of the input", s, w, got)
 		}
-		if visible := len(ansiEscape.ReplaceAllString(body, "")); visible > w {
-			t.Fatalf("truncateToWidth(%q, %d) = %q; %d visible bytes", s, w, got, visible)
+		if visible := textWidth(ansiEscape.ReplaceAllString(body, "")); visible > w {
+			t.Fatalf("truncateToWidth(%q, %d) = %q; %d columns", s, w, got, visible)
 		}
-		if len(ansiEscape.ReplaceAllString(s, "")) <= w && got != s {
+		if textWidth(ansiEscape.ReplaceAllString(s, "")) <= w && got != s {
 			t.Fatalf("truncateToWidth(%q, %d) = %q; input fits and must come back unchanged", s, w, got)
 		}
 	})

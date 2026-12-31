@@ -202,7 +202,7 @@ func TestTiming_AverageAndNames(t *testing.T) {
 
 	var line strings.Builder
 	v := &jsonView{out: json.NewEncoder(&line)}
-	v.result(s, ms(1, 10, 20, 40))
+	v.result(&watch{target: &target{host: "a.test"}, stats: s}, ms(1, 10, 20, 40))
 	if want := `"ms":71,"dns_ms":1,"connect_ms":10,"tls_ms":20,"first_byte_ms":40}`; !strings.Contains(line.String(), want) {
 		t.Errorf("line %s; want %s", line.String(), want)
 	}

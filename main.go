@@ -10,7 +10,7 @@ import (
 	flag "github.com/spf13/pflag"
 )
 
-const version = "0.14.2"
+const version = "0.15.0"
 
 //go:embed skills/hp/SKILL.md
 var skillText string
@@ -35,25 +35,38 @@ func main() {
 		os.Exit(0)
 	}
 
-	if err := o.apply(flag.Args()); err != nil {
+	if err := o.apply(); err != nil {
 		refuse("Error: " + err.Error())
 	}
 	proto, ok := o.protocol()
 	if !ok {
 		refuse("Cannot combine -1/--http, -2/--http2, and -3/--http3")
 	}
-	host := "1.1.1.1"
-	if flag.NArg() > 0 {
-		host = flag.Arg(0)
+	args := flag.Args()
+	if len(args) == 0 {
+		args = []string{"1.1.1.1"}
 	}
-	t, err := newTarget(host, proto)
+	o.several = len(args) > 1
+	targets, err := newTargets(args, proto)
 	if err != nil {
 		refuse("Error: " + err.Error())
 	}
-	m := newMonitor(o, t, o.newView())
+	targets, errs := resolveAll(targets)
+	for _, err := range errs {
+		fmt.Fprintln(os.Stderr, "Error: "+err.Error())
+	}
+	if len(targets) == 0 {
+		os.Exit(1)
+	}
+	m := newMonitor(o, o.newView(len(targets)), targets...)
 	m.run()
-	if m.stats.lossPercent() > *o.maxLoss {
-		os.Exit(exitLoss)
+	if len(errs) > 0 {
+		os.Exit(1)
+	}
+	for _, w := range m.watches {
+		if w.stats.lossPercent() > *o.maxLoss {
+			os.Exit(exitLoss)
+		}
 	}
 }
 

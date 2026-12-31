@@ -30,7 +30,9 @@ type emulator struct {
 	// onStats is called each time hp has drawn the stats line and is back on
 	// the bar: the only sequence that ends in a move to a column from 1 on.
 	onStats func()
+	onMark  func() // a mark of a script, see blockScript
 	unknown []string
+	above   []string // the rows over the cursor after resizeTo
 }
 
 func newEmulator(w, h int, wrapsAtOnce bool) *emulator {
@@ -115,15 +117,17 @@ func (e *emulator) control(args string, final byte) {
 		}
 	case final == 'K' && args == "":
 		copy(e.rows[e.row][e.col:], blankRow(e.w-e.col))
-	case final == 'A' && args == "":
-		e.row, e.wrapNext = max(0, e.row-1), false
-	case final == 'B' && args == "":
-		e.row, e.wrapNext = min(e.h-1, e.row+1), false
+	case final == 'A' && (args == "" || n > 0):
+		e.row, e.wrapNext = max(0, e.row-max(n, 1)), false
+	case final == 'B' && (args == "" || n > 0):
+		e.row, e.wrapNext = min(e.h-1, e.row+max(n, 1)), false
 	case final == 'G' && err == nil:
 		e.col, e.wrapNext = min(max(n, 1), e.w)-1, false
 		if n > 0 && e.onStats != nil {
 			e.onStats()
 		}
+	case final == 'z' && e.onMark != nil:
+		e.onMark()
 	case final == 'q' && (args == "0 " || args == "2 "): // cursor shape
 	default:
 		e.unknown = append(e.unknown, args+string(final))
@@ -156,6 +160,7 @@ func TestEmulator(t *testing.T) {
 		{"moves up, to a column, erases", "abc\r\nxyz\033[A\033[2G\033[K", "a\nxyz", false},
 		{"column 0 is column 1", "abc\033[0G\033[K", "", false},
 		{"does not move out of the screen", "\033[A\033[Aa\033[B\033[B\033[B\033[Bb", "a\n\n b", false},
+		{"moves several rows", "a\r\nb\r\n\033[2Ax\033[2By", "x\nb\n y", false},
 		{"colors take no room", "\033[31m\033[1m!\033[0m", "!", false},
 	} {
 		e := newEmulator(4, 3, tc.atOnce)

@@ -50,9 +50,9 @@ type jsonPeriod struct {
 // jsonView writes JSON Lines, on a terminal too. The encoder writes each line
 // at once, so what a reader has is whole lines whenever hp ends.
 type jsonView struct {
-	o    *options
-	out  *json.Encoder
-	name string
+	o   *options
+	out *json.Encoder
+	ws  []*watch
 }
 
 func newJSONView(o *options) *jsonView {
@@ -61,10 +61,10 @@ func newJSONView(o *options) *jsonView {
 	return &jsonView{o: o, out: out}
 }
 
-func (v *jsonView) start(t *target) { v.name = t.name() }
+func (v *jsonView) start(ws []*watch) { v.ws = ws }
 
-func (v *jsonView) result(_ *stats, r result) {
-	line := jsonRequest{Type: "request", Target: v.name, Time: jsonTime(r.sentAt), Protocol: protoNames[r.proto]}
+func (v *jsonView) result(w *watch, r result) {
+	line := jsonRequest{Type: "request", Target: w.target.name(), Time: jsonTime(r.sentAt), Protocol: protoNames[r.proto]}
 	if r.err == nil {
 		line.MS, line.Status = jsonMS(r.rtt), r.status
 		line.DNS, line.Connect = jsonStep(r.timing.dns), jsonStep(r.timing.connect)
@@ -78,11 +78,17 @@ func (v *jsonView) result(_ *stats, r result) {
 	_ = v.out.Encode(line)
 }
 
-func (v *jsonView) finish(_ *target, s *stats) {
+func (v *jsonView) finish(bool) {
 	if *v.o.silent {
 		return
 	}
-	line := jsonSummary{Type: "summary", Target: v.name, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, LossPercent: rounded(s.lossPercent(), 2), Periods: []jsonPeriod{}}
+	for _, w := range v.ws {
+		_ = v.out.Encode(summaryOf(w.target.name(), w.stats))
+	}
+}
+
+func summaryOf(name string, s *stats) jsonSummary {
+	line := jsonSummary{Type: "summary", Target: name, Requests: s.count + s.failures, OK: s.count, Failed: s.failures, LossPercent: rounded(s.lossPercent(), 2), Periods: []jsonPeriod{}}
 	if s.count > 0 {
 		line.MinMS, line.AvgMS, line.MaxMS = jsonMS(s.min), jsonMS(s.total/time.Duration(s.count)), jsonMS(s.max)
 	}
@@ -93,14 +99,14 @@ func (v *jsonView) finish(_ *target, s *stats) {
 		}
 		line.Periods = append(line.Periods, jsonPeriod{state, jsonTime(p.start), p.count})
 	}
-	_ = v.out.Encode(line)
+	return line
 }
 
 // Each request names its protocol, so a downgrade needs no line.
-func (v *jsonView) downgraded(*target) {}
-func (v *jsonView) pause()             {}
-func (v *jsonView) unpause()           {}
-func (v *jsonView) redraw(*stats)      {}
+func (v *jsonView) downgraded(*watch) {}
+func (v *jsonView) pause()            {}
+func (v *jsonView) unpause()          {}
+func (v *jsonView) redraw()           {}
 
 func jsonTime(t time.Time) string { return t.Format("2006-01-02T15:04:05.000Z07:00") }
 

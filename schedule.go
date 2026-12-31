@@ -15,6 +15,14 @@ type result struct {
 	err    error
 }
 
+// height is what braille shows: the latency, or -1 for a lost request.
+func (r result) height() time.Duration {
+	if r.err != nil {
+		return -1
+	}
+	return r.rtt
+}
+
 // inOrder releases results in send order: a result waits until every
 // earlier request has finished.
 type inOrder struct {
@@ -76,50 +84,75 @@ func await[T any](sig signals, f func() T) (v T, stop bool) {
 	}
 }
 
-// runFixedRate starts a request every gap(), whatever earlier requests are
-// doing, so a slow or timed-out request never stretches the bar's time
-// scale. prepare runs on this goroutine when a request starts and returns
-// the blocking measurement; handle gets the results in send order. It
-// returns once count results are handled, or when handle or a signal says stop;
-// requests still in flight then are dropped. count 0 has no limit.
-func runFixedRate(count int, gap func() time.Duration, prepare func() func() result, handle func(result) (stop bool), sig signals) {
-	type done struct {
-		seq int
-		r   result
-	}
-	results := make(chan done)
-	quit := make(chan struct{})
-	defer close(quit)
-	var order inOrder
+// loop starts a request to every target each gap(), whatever earlier requests
+// are doing, so a slow or timed-out request never stretches the time scale of a
+// bar. It is the one goroutine that owns the stats and the output.
+type loop struct {
+	count   int // requests to each target; 0 has no limit
+	targets int
+	gap     func() time.Duration
+	prepare func(target int) func() result // runs on the loop when a request starts; returns the blocking measurement
+	handle  func(target int, r result) (stop bool)
+	signals signals
+
+	done chan func() (stop bool)
+	quit chan struct{}
+}
+
+// background runs work on a goroutine of its own, and what work returns on the
+// loop. After the end of the loop that is dropped.
+func (l *loop) background(work func() (done func() (stop bool))) {
+	go func() {
+		select {
+		case l.done <- work():
+		case <-l.quit:
+		}
+	}()
+}
+
+// run returns once count results of every target are handled, or when handle or
+// a signal says stop. Results are handled in the send order of their target;
+// requests still in flight at the end are dropped. stopped is false after the last
+// result.
+func (l *loop) run() (stopped bool) {
+	l.done, l.quit = make(chan func() bool), make(chan struct{})
+	defer close(l.quit)
+	order := make([]inOrder, l.targets)
 	timer := time.NewTimer(0)
 	next := time.Now()
 	sent, handled := 0, 0
-	for count == 0 || handled < count {
+	for l.count == 0 || handled < l.count*l.targets {
 		select {
 		case <-timer.C:
-			run, seq := prepare(), sent
+			for target := range l.targets {
+				run, seq := l.prepare(target), sent
+				l.background(func() func() bool {
+					r := run()
+					return func() (stop bool) {
+						for _, r := range order[target].add(seq, r) {
+							if l.handle(target, r) {
+								return true
+							}
+							handled++
+						}
+						return false
+					}
+				})
+			}
 			sent++
-			go func() {
-				select {
-				case results <- done{seq, run()}:
-				case <-quit:
-				}
-			}()
-			if count == 0 || sent < count {
-				next = nextSend(next, time.Now(), gap())
+			if l.count == 0 || sent < l.count {
+				next = nextSend(next, time.Now(), l.gap())
 				timer.Reset(time.Until(next))
 			}
-		case d := <-results:
-			for _, r := range order.add(d.seq, d.r) {
-				if handle(r) {
-					return
-				}
-				handled++
+		case done := <-l.done:
+			if done() {
+				return true
 			}
-		case s := <-sig.ch:
-			if sig.on(s) {
-				return
+		case s := <-l.signals.ch:
+			if l.signals.on(s) {
+				return true
 			}
 		}
 	}
+	return false
 }

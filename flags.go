@@ -29,6 +29,8 @@ type options struct {
 	failStyle                        *string
 	json, timing                     *bool
 	maxLoss                          *float64
+
+	several bool // targets on the command line: they have a look of their own
 }
 
 func defineFlags(fs *flag.FlagSet) *options {
@@ -60,16 +62,12 @@ func defineFlags(fs *flag.FlagSet) *options {
 	}
 }
 
-// apply checks the flags, the HP_* variables and the number of targets, and
-// sets how results are drawn.
-func (o *options) apply(targets []string) error {
+// apply checks the flags and the HP_* variables, and sets how results are drawn.
+func (o *options) apply() error {
 	for _, step := range []func() error{o.checkNumbers, o.setThresholds, o.setFailStyle} {
 		if err := step(); err != nil {
 			return err
 		}
-	}
-	if len(targets) > 1 {
-		return fmt.Errorf("hp watches one target at a time, got %d: %s", len(targets), strings.Join(targets, " "))
 	}
 	return nil
 }

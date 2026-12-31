@@ -6,8 +6,8 @@ import "os"
 
 // disableInputProcessing is a no-op on Windows; the console does not
 // process input control characters in the same way Unix terminals do.
-func disableInputProcessing() func() {
-	return func() {}
+func disableInputProcessing() (restore func(dropKeys bool)) {
+	return func(bool) {}
 }
 
 // jobControlSignals is empty on Windows (no Ctrl-Z, no fg).

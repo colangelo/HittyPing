@@ -23,13 +23,18 @@ func TestMain(m *testing.M) {
 	if os.Getenv("HP_TEST_RUN_MAIN") == "1" {
 		if draw := scripts[os.Getenv("HP_TEST_SCRIPT")]; draw != nil {
 			draw()
-			os.Exit(0)
+		} else {
+			main()
 		}
-		main()
+		outputRead()
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
 }
+
+// outputRead waits until the test has read what is in the terminal: macOS throws
+// it away when hp ends.
+var outputRead = func() {}
 
 // hpCommand returns a command that runs hp with args. env entries ("K=V") are
 // added to an environment without proxy and HP_* variables.
@@ -47,7 +52,7 @@ func hpCommand(env []string, args ...string) *exec.Cmd {
 	return cmd
 }
 
-var coverNoise = regexp.MustCompile(`(?m)^error: coverage meta-data emit failed: .*\n+`)
+var coverNoise = regexp.MustCompile(`error: coverage meta-data emit failed: .*\n+`)
 
 // stderrOf returns what hp wrote to stderr. With -cover Go may add a line of its
 // own: when two processes end in the same microsecond, they use one name for a

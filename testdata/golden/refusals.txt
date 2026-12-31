@@ -36,7 +36,17 @@ stderr: "Error: invalid fail style \"red\" (want dots or bang)\n"
 $ hp -1 -2 a b
 exit 1
 stdout: ""
-stderr: "Error: hp watches one target at a time, got 2: a b\n"
+stderr: "Cannot combine -1/--http, -2/--http2, and -3/--http3\n"
+
+$ hp -1 a.test b.test https://A.test
+exit 1
+stdout: ""
+stderr: "Error: the target A.test is given twice\n"
+
+$ HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=a.test hp -3 a.test b.test
+exit 1
+stdout: ""
+stderr: "Error: HTTP/3 cannot go through a proxy, and one is set for b.test: use -2, or add the host to NO_PROXY to connect directly\n"
 
 $ HTTPS_PROXY=http://127.0.0.1:1 hp -1 -2 -3 a
 exit 1

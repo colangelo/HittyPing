@@ -216,3 +216,19 @@ func TestInterrupt_MaxLoss(t *testing.T) {
 		}
 	}
 }
+
+// The same with several targets: a summary of each at the end.
+func TestSignals_TargetsJSON(t *testing.T) {
+	t.Parallel()
+	hp := &runningHP{cmd: hpCommand(nil, "--json", "-1", "-i", "10ms", "127.0.0.1:1", "127.0.0.1:2"), ended: func() {}}
+	hp.cmd.Stdout, hp.cmd.Stderr = &hp.out, &hp.errOut
+	hp.out.drawn = make(chan struct{})
+	hp.start(t)
+	time.Sleep(100 * time.Millisecond)
+	_ = hp.cmd.Process.Signal(os.Interrupt)
+	stdout, stderr, code := hp.wait()
+	if code != 0 || stderr != "" {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+	checkTargetsJSON(t, stdout, "127.0.0.1:1", "127.0.0.1:2")
+}

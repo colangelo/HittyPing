@@ -99,12 +99,12 @@ func TestHTTP3_GivesSocketsBack(t *testing.T) {
 	if err := flags.Parse([]string{"-3", "-k"}); err != nil {
 		t.Fatal(err)
 	}
-	m := newMonitor(o, &target{host: addr, proto: protoHTTP3}, plainView{o})
+	m := newMonitor(o, &plainView{o: o}, &target{host: addr, proto: protoHTTP3})
 
 	const n = 30
 	before := openFiles(t)
 	for range n {
-		if r := m.prepare()(); r.err != nil {
+		if r := m.prepare(m.watches[0])(); r.err != nil {
 			t.Fatal(r.err)
 		}
 	}

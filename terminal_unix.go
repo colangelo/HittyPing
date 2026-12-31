@@ -7,9 +7,9 @@ import (
 	"unsafe"
 )
 
-// terminalWidth returns the columns of the terminal on stdout, which may be 0.
+// terminalSize returns the size of the terminal on stdout, which may be 0.
 // ok is false when stdout is not a terminal.
-func terminalWidth() (cols int, ok bool) {
+func terminalSize() (size windowSize, ok bool) {
 	type winsize struct {
 		Row, Col, Xpixel, Ypixel uint16
 	}
@@ -18,7 +18,7 @@ func terminalWidth() (cols int, ok bool) {
 		uintptr(syscall.Stdout),
 		uintptr(syscall.TIOCGWINSZ),
 		uintptr(unsafe.Pointer(&ws)))
-	return int(ws.Col), errno == 0
+	return windowSize{int(ws.Col), int(ws.Row)}, errno == 0
 }
 
 // enableEscapeCodes has nothing to do here: every terminal acts on them.

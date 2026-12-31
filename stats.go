@@ -70,20 +70,15 @@ func recordResult(s *stats, r result) {
 
 // addCell adds a finished request to the bar. Only the live bar has cells.
 func addCell(s *stats, r result) {
-	rtt := r.rtt
-	if r.err != nil {
-		rtt = -1
-	}
+	rtt := r.height()
 	switch {
 	case s.braille && s.hasPending:
 		s.blocks = append(s.blocks, getBrailleChar(s.pendingRTT, rtt))
 		s.hasPending = false
 	case s.braille:
 		s.pendingRTT, s.hasPending = rtt, true
-	case r.err != nil:
-		s.blocks = append(s.blocks, red+bold+"!"+reset)
 	default:
-		s.blocks = append(s.blocks, getBlock(rtt))
+		s.blocks = append(s.blocks, blockCell(r))
 	}
 }
 
