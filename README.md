@@ -56,6 +56,8 @@ sudo mv hp-* /usr/local/bin/hp
 
 Every release is signed with [cosign](https://docs.sigstore.dev/). To check a download, see [SECURITY.md](SECURITY.md).
 
+On Windows hp needs Windows 10 or later. A console in legacy mode gets plain lines, one per request.
+
 ### From source
 
 Needs Go 1.27 or later.
@@ -78,6 +80,7 @@ go build -o hp .
 hp                              # Default: https://1.1.1.1
 hp dns.google                   # Custom target (https:// auto-added)
 hp example.com/health           # One path, also with a query
+hp example.com dns.google       # Several targets, one bar each
 hp -c 10 cloudflare.com         # Send 10 requests then exit
 hp -i 500ms dns.google          # 500ms interval
 hp -j 200ms cloudflare.com      # Add up to 200ms random jitter
@@ -124,6 +127,30 @@ the other one was answered. `--fail-style dots` draws it as a purple `⣿` inste
   <img src="img/braille.png" alt="hp in braille mode, with the legend" width="800">
 </p>
 
+## Several targets
+
+Is it that host, or is it my network? Give hp more than one target:
+
+```text
+$ hp www.example.com api.example.com example.org
+HittyPing (v0.15.0) 3 targets (HTTPS)
+www.example.com [192.0.2.10]  3/40 ( 7%) lost; 12/18/62ms; last: 17ms
+▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁!!!▁▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁
+
+api.example.com [192.0.2.24]  9/40 (22%) lost; 52/67/212ms; last: 71ms
+▂▂▂▂▄▂▂▂▂▂▂▃▂▂▂▂▂▂!!!▂▂▂▂▂▂▂▂!!!!!!▂▂▂▂▂
+
+example.org [203.0.113.5]     3/40 ( 7%) lost; 8/14/31ms; last: 9ms
+▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁!!!▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+```
+
+The same column is the same moment in every bar. So the first `!!!` were your own network, and the others were `api.example.com` alone.
+
+- All flags hold for all targets, and `-c 10` is 10 requests to each.
+- The window needs two rows per target and one more, and 20 columns. In a smaller one hp writes lines, as into a pipe.
+- At the end there is one table, and a timeline for each target that lost something.
+- A name that does not resolve is an error at the start; the others run, and hp exits with 1 at the end.
+
 ## In scripts and logs
 
 Into a pipe or a file hp writes plain text instead of the bar: one line per request, then the summary, without colors or cursor codes.
@@ -167,6 +194,26 @@ hp exits with 0 when a run ends, whatever was lost. With `--max-loss` it exits w
 
 ```bash
 hp -c 5 --max-loss 20 example.com && ./deploy.sh   # goes on when at most 1 of 5 was lost
+```
+
+With several targets each line names its target, `--json` ends with one summary per target, and `--max-loss` looks at each target alone:
+
+```console
+$ hp -c 2 cloudflare.com dns.google
+HittyPing (v0.15.0) 2 targets (HTTPS)
+2026-12-28 10:02:23  dns.google      17 ms
+2026-12-28 10:02:23  cloudflare.com  21 ms
+2026-12-28 10:02:24  cloudflare.com  24 ms
+2026-12-28 10:02:24  dns.google      lost
+
+--- 2 targets, hp statistics ---
+                requests  lost  loss  min/avg/max ms
+cloudflare.com         2     0    0%  21/22/24
+dns.google             2     1   50%  17/17/17
+
+dns.google timeline:
+  10:02:23  UP       1s (1 ok)
+  10:02:24  DOWN  ← active
 ```
 
 On a terminal, set [`NO_COLOR`](https://no-color.org) to draw the bar without colors.

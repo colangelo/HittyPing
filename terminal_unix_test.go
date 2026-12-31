@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -62,7 +63,7 @@ func startInPTY(t *testing.T, width int, env []string, args ...string) *ptyRun {
 func (p *ptyRun) output() string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.out.String()
+	return coverNoise.ReplaceAllString(p.out.String(), "") // see stderrOf
 }
 
 // waitFor returns once the output holds text after position from, and the
@@ -348,9 +349,25 @@ func resizedLines(from, to, before, n int) []string {
 }
 
 func init() {
+	outputRead = func() {
+		for range 5000 {
+			if n, err := unix.IoctlGetInt(syscall.Stdout, unix.TIOCOUTQ); err != nil || n == 0 {
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
 	if os.Getenv("HP_TEST_JOB_SHELL") != "" {
 		jobShell()
 	}
+}
+
+// typedAhead is what a shell would read now: keys that were typed while hp ran.
+func typedAhead() string {
+	keys := make([]byte, 100)
+	_ = syscall.SetNonblock(0, true)
+	n, _ := syscall.Read(0, keys)
+	return string(keys[:max(n, 0)])
 }
 
 // jobShell is what TestTerminal_SuspendAndResume needs of a shell: it runs hp
@@ -373,6 +390,9 @@ func jobShell() {
 		}
 		foreground(syscall.Getpgrp())
 		if ws&0xff != 0x7f { // not stopped
+			if keys := typedAhead(); keys != "" {
+				fmt.Printf("[typed: %q]", keys)
+			}
 			os.Exit(ws.ExitStatus())
 		}
 		fmt.Print("\n[1]+  Stopped  hp\n$ ")
@@ -431,6 +451,114 @@ func TestTerminal_SuspendAndResume(t *testing.T) {
 			after := append(resumed, r.lines(total, true)[len(before)-2:]...)
 			if got, want := show(), strings.Join(after, "\n"); !strings.HasPrefix(got, want+"\n--- ") {
 				t.Errorf("at the end:\n%s\nwant:\n%s\nand the summary", got, want)
+			}
+		})
+	}
+}
+
+// Ctrl+C and Ctrl-Z while the terminal still has output to show: all of it comes,
+// with one target and with two. Without NOFLSH the terminal drops it: macOS mostly
+// at Ctrl+C.
+func TestTerminal_KeysKeepTheOutput(t *testing.T) {
+	t.Parallel()
+	for _, key := range []string{"\x03", "\x1a"} {
+		for _, targets := range [][]string{{"127.0.0.1:1"}, {"127.0.0.1:1", "127.0.0.1:2"}} {
+			t.Run(fmt.Sprintf("%q %d", key, len(targets)), func(t *testing.T) {
+				t.Parallel()
+				p := startInPTY(t, 200, []string{"HP_TEST_JOB_SHELL=1"}, append([]string{"-1", "-i", "10ms"}, targets...)...)
+				p.waitFor(0, "lost;")
+				p.mu.Lock() // nobody reads
+				time.Sleep(150 * time.Millisecond)
+				_, err := p.tty.WriteString(key)
+				time.Sleep(50 * time.Millisecond)
+				p.mu.Unlock()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if key == "\x1a" {
+					at := p.waitFor(0, "Stopped  hp\r\n$ ")
+					// Each bar has what its numbers say.
+					var bars, numbers []int
+					for _, row := range strings.Split(p.screen(200, 60), "\n") {
+						if row != "" && strings.Trim(row, "!") == "" {
+							bars = append(bars, len(row))
+						}
+						if i := strings.Index(row, " (100%) lost;"); i > 0 {
+							var n int
+							_, _ = fmt.Sscan(row[strings.LastIndex(row[:i], "/")+1:i], &n)
+							numbers = append(numbers, n)
+						}
+					}
+					if len(bars) != len(targets) || !slices.Equal(bars, numbers) {
+						t.Errorf("bars of %v cells, numbers %v:\n%s", bars, numbers, p.screen(200, 60))
+					}
+					p.typeKeys("fg\n")
+					p.waitFor(at, "lost;")
+					p.typeKeys("\x03")
+				}
+				p.finish()
+				if len(targets) == 2 {
+					checkCells(t, p.screen(200, 60))
+				} else {
+					checkBar(t, p.screen(200, 60))
+				}
+			})
+		}
+	}
+}
+
+// checkBar compares the last bar of one target with the summary.
+func checkBar(t *testing.T, screen string) {
+	t.Helper()
+	cells, requests := -1, -2
+	for _, row := range strings.Split(screen, "\n") {
+		if row != "" && strings.Trim(row, "!") == "" {
+			cells = len(row)
+		}
+		if strings.Contains(row, " requests, ") {
+			_, _ = fmt.Sscan(row, &requests)
+		}
+	}
+	if cells != requests {
+		t.Errorf("%d cells, %d requests in the summary:\n%s", cells, requests, screen)
+	}
+}
+
+func TestTerminal_CtrlCAtAnyMoment(t *testing.T) {
+	t.Parallel()
+	for i := range 20 {
+		t.Run(fmt.Sprint(i), func(t *testing.T) {
+			t.Parallel()
+			p := startInPTY(t, 200, nil, "-1", "-i", "10ms", "127.0.0.1:1")
+			p.waitFor(0, "lost;")
+			time.Sleep(time.Duration(i) * 7 * time.Millisecond)
+			p.typeKeys("\x03")
+			p.finish()
+			checkBar(t, p.screen(200, 24))
+		})
+	}
+}
+
+// What was typed while hp ran is not for the shell after Ctrl+C or Ctrl-Z: it
+// would run it.
+func TestTerminal_TypedKeysDoNotReachTheShell(t *testing.T) {
+	t.Parallel()
+	for _, targets := range [][]string{{"127.0.0.1:1"}, {"127.0.0.1:1", "127.0.0.1:2"}} {
+		t.Run(fmt.Sprint(len(targets)), func(t *testing.T) {
+			t.Parallel()
+			p := startInPTY(t, 200, []string{"HP_TEST_JOB_SHELL=1"}, append([]string{"-1", "-i", "1h"}, targets...)...)
+			p.waitFor(0, "1/")
+			p.typeKeys("early\n\x1a")
+			at := p.waitFor(0, "Stopped  hp\r\n$ ")
+			p.quiet()
+			if more := p.output()[at:]; more != "" {
+				t.Fatalf("the shell went on by itself: %q", more)
+			}
+			p.typeKeys("fg\n")
+			p.waitFor(at, "lost;")
+			p.typeKeys("late\n\x03")
+			if out := p.finish(); strings.Contains(out, "typed:") {
+				t.Errorf("the shell got the keys: %q", out[max(0, len(out)-60):])
 			}
 		})
 	}

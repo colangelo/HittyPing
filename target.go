@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"sync"
 )
 
 // target is what hp watches, and how.
@@ -16,7 +17,45 @@ type target struct {
 	proto int
 }
 
-// newTarget reads a target as it is given on the command line and resolves it.
+// newTargets reads the targets as they are given on the command line. An error
+// means that nothing runs.
+func newTargets(args []string, proto int) ([]*target, error) {
+	var ts []*target
+	given := map[string]bool{}
+	for _, arg := range args {
+		t, err := newTarget(arg, proto)
+		if err != nil {
+			return nil, err
+		}
+		if key := strings.ToLower(t.host) + t.path; given[key] {
+			return nil, fmt.Errorf("the target %s is given twice", t.name())
+		} else {
+			given[key] = true
+		}
+		ts = append(ts, t)
+	}
+	return ts, nil
+}
+
+// resolveAll looks up all targets at the same time. It returns those that have
+// an address, and the errors of the others.
+func resolveAll(ts []*target) (found []*target, errs []error) {
+	results := make([]error, len(ts))
+	var wg sync.WaitGroup
+	for i, t := range ts {
+		wg.Go(func() { results[i] = t.resolve() })
+	}
+	wg.Wait()
+	for i, err := range results {
+		if err != nil {
+			errs = append(errs, err)
+		} else {
+			found = append(found, ts[i])
+		}
+	}
+	return found, errs
+}
+
 func newTarget(arg string, proto int) (*target, error) {
 	host, path, err := parseTarget(arg, proto)
 	if err != nil {
@@ -26,28 +65,40 @@ func newTarget(arg string, proto int) (*target, error) {
 		return nil, err
 	}
 	t := &target{host: host, path: path, proto: proto}
-	name := hostname(host)
 
 	// QUIC does not go through these proxies. Refuse, as going around a proxy
 	// without a word is what somebody who set one does not want.
-	proxied := viaProxy(t.url())
-	if proxied && proto == protoHTTP3 {
-		return nil, fmt.Errorf("HTTP/3 cannot go through a proxy, and one is set for %s: use -2, or add the host to NO_PROXY to connect directly", name)
+	if proto == protoHTTP3 && viaProxy(t.url()) {
+		return nil, fmt.Errorf("HTTP/3 cannot go through a proxy, and one is set for %s: use -2, or add the host to NO_PROXY to connect directly", hostname(host))
 	}
+	return t, nil
+}
 
+// resolve finds the address of the host.
+func (t *target) resolve() error {
+	name := hostname(t.host)
 	// Resolve hostname to IP for display (and validate it exists).
 	// Skipped when the requests go through a proxy: the proxy resolves the
 	// host (e.g. socks5h), so the local resolver may legitimately fail.
-	if net.ParseIP(name) == nil && !proxied {
+	if net.ParseIP(name) == nil && !viaProxy(t.url()) {
 		ips, err := net.LookupHost(name)
 		if err != nil {
-			return nil, fmt.Errorf("cannot resolve %s: %v", name, err)
+			return fmt.Errorf("cannot resolve %s: %v", name, err)
 		}
 		if len(ips) > 0 {
 			t.ip = ips[0]
 		}
 	}
-	return t, nil
+	return nil
+}
+
+// shownIP is "" also when a downgrade to plain HTTP has changed the proxy: the
+// address is not ours to know then.
+func (t *target) shownIP() string {
+	if viaProxy(t.url()) {
+		return ""
+	}
+	return t.ip
 }
 
 // name is how the output calls the target: its URL without the scheme.

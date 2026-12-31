@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // ANSI colors and bold, empty after noColors.
@@ -70,6 +71,14 @@ func failMark() string {
 		return purple + bold + "⣿" + reset
 	}
 	return red + bold + "!" + reset
+}
+
+// blockCell renders one request as a block.
+func blockCell(r result) string {
+	if r.err != nil {
+		return red + bold + "!" + reset
+	}
+	return getBlock(r.rtt)
 }
 
 // getBrailleHalf renders one request in the left column of a braille cell.
@@ -200,6 +209,24 @@ func getBlock(rtt time.Duration) string {
 	return color + blocks[idx] + reset
 }
 
+// runeWidth is 2 for all that may be wide, from Hangul on. A name that takes less
+// than was counted leaves a gap; one that takes more would break its row.
+func runeWidth(r rune) int {
+	if r >= 0x1100 {
+		return 2
+	}
+	return 1
+}
+
+func textWidth(s string) (n int) {
+	for _, r := range s {
+		n += runeWidth(r)
+	}
+	return n
+}
+
+func padded(s string, width int) string { return s + strings.Repeat(" ", max(0, width-textWidth(s))) }
+
 // truncateToWidth truncates s so its visible width does not exceed w columns.
 // ANSI escape sequences are preserved but do not count toward width.
 // If truncated, a reset sequence is appended to avoid color bleed.
@@ -223,13 +250,13 @@ func truncateToWidth(s string, w int) string {
 			i = j
 			continue
 		}
-		if vis >= w {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if vis += runeWidth(r); vis > w {
 			b.WriteString(reset)
 			return b.String()
 		}
-		b.WriteByte(s[i])
-		vis++
-		i++
+		b.WriteString(s[i : i+size])
+		i += size
 	}
 	return b.String()
 }
@@ -242,12 +269,23 @@ func printHeader(t *target) {
 
 // printTarget prints the header line: what is watched, and how.
 func printTarget(t *target) {
-	// A downgrade to plain HTTP can change the proxy: no IP of ours then.
-	if t.ip != "" && !viaProxy(t.url()) {
-		fmt.Printf("%sHittyPing (v%s) %s%s%s [%s%s%s] (%s)%s\n", gray, version, reset+bold, t.name(), reset+gray, reset, t.ip, gray, protoNames[t.proto], reset)
+	if ip := t.shownIP(); ip != "" {
+		fmt.Printf("%sHittyPing (v%s) %s%s%s [%s%s%s] (%s)%s\n", gray, version, reset+bold, t.name(), reset+gray, reset, ip, gray, protoNames[t.proto], reset)
 	} else {
 		fmt.Printf("%sHittyPing (v%s) %s%s %s(%s)%s\n", gray, version, reset+bold, t.name(), reset+gray, protoNames[t.proto], reset)
 	}
+}
+
+// printTargets prints the header line of several targets.
+func printTargets(ws []*watch) {
+	fmt.Printf("%sHittyPing (v%s) %s%s %s(%s)%s\n", gray, version, reset+bold, numbered(len(ws), "target"), reset+gray, protoNames[ws[0].target.proto], reset)
+}
+
+func numbered(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
 }
 
 func printDowngrade(t *target) {

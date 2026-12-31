@@ -108,6 +108,8 @@ func TestGolden_Refusals(t *testing.T) {
 		{"HP_FAIL_STYLE=red", "a b"},
 		{"", "--fail-style red a"},
 		{"", "-1 -2 a b"},
+		{"", "-1 a.test b.test https://A.test"},
+		{"HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=a.test", "-3 a.test b.test"},
 		{"HTTPS_PROXY=http://127.0.0.1:1", "-1 -2 -3 a"},
 		{"HTTPS_PROXY=http://127.0.0.1:1", "-3 a.test"},
 		{"HTTPS_PROXY=http://127.0.0.1:1", "-3 https://a.test:8443"},
@@ -160,6 +162,9 @@ func drawScript(braille bool, n int) {
 func TestGolden_Scripts(t *testing.T) {
 	t.Parallel()
 	for name := range scripts {
+		if !strings.HasPrefix(name, "script-") {
+			continue // a test of its own
+		}
 		stdout, stderr, code := runHPInTerminal(t, []string{"HP_TEST_SCRIPT=" + name, "TZ=UTC"})
 		if code != 0 || stderr != "" {
 			t.Errorf("exit %d, stderr %q", code, stderr)

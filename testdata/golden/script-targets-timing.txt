@@ -1,0 +1,20 @@
+
+\e[90m--- 3 targets, hp statistics ---\e[0m
+\e[90m                         requests  lost  loss  min/avg/max ms\e[0m
+a.example                      90     0    0%  20/119/219
+flapping.example/health        90    12   13%  20/118/218
+dead.example                   90    90  100%  -
+
+a.example                average connect/tls/first byte = 30.0/30.0/59.9 ms
+flapping.example/health  average connect/tls/first byte = 29.5/29.5/59.1 ms
+
+\e[90mflapping.example/health timeline:\e[0m
+  Jan 02 03:04:05  \e[32mUP  \e[0m  17m20s (26 ok)
+  Jan 02 03:21:25  \e[31mDOWN\e[0m   2m40s (4 lost)
+  Jan 02 03:24:05  \e[32mUP  \e[0m  17m20s (26 ok)
+  Jan 02 03:41:25  \e[31mDOWN\e[0m   2m40s (4 lost)
+  Jan 02 03:44:05  \e[32mUP  \e[0m  17m20s (26 ok)
+  Jan 02 04:01:25  \e[31mDOWN\e[0m  \e[90m← active\e[0m
+
+\e[90mdead.example timeline:\e[0m
+  Jan 02 03:04:05  \e[31mDOWN\e[0m  \e[90m← active\e[0m

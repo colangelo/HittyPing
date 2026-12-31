@@ -8,14 +8,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// terminalWidth returns the columns of the console on stdout. ok is false when
+// terminalSize returns the size of the console window on stdout. ok is false when
 // stdout is not a console.
-func terminalWidth() (cols int, ok bool) {
+func terminalSize() (size windowSize, ok bool) {
 	var info windows.ConsoleScreenBufferInfo
 	if err := windows.GetConsoleScreenBufferInfo(windows.Handle(os.Stdout.Fd()), &info); err != nil {
-		return 0, false
+		return windowSize{}, false
 	}
-	return int(info.Window.Right - info.Window.Left + 1), true
+	w := info.Window
+	return windowSize{int(w.Right-w.Left) + 1, int(w.Bottom-w.Top) + 1}, true
 }
 
 // enableEscapeCodes makes the console on stdout act on colors and cursor codes.

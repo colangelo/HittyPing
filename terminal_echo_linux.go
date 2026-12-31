@@ -11,12 +11,13 @@ import (
 // disableInputProcessing puts the terminal into a mode where keypresses
 // don't affect the display. Disables echo, canonical mode, and extended
 // input processing (VDISCARD, VREPRINT) while keeping signal generation
-// (Ctrl+C) enabled. Returns a function to restore the original state.
-func disableInputProcessing() func() {
+// (Ctrl+C) enabled. Returns a function to restore the original state; with
+// dropKeys it throws away what was typed so far, so that no shell gets it.
+func disableInputProcessing() (restore func(dropKeys bool)) {
 	fd := int(os.Stdin.Fd())
 	termios, err := unix.IoctlGetTermios(fd, unix.TCGETS)
 	if err != nil {
-		return func() {}
+		return func(bool) {}
 	}
 	old := *termios
 	// ECHO: don't echo keypresses
@@ -24,10 +25,16 @@ func disableInputProcessing() func() {
 	// IEXTEN: disable extended input processing (VDISCARD=Ctrl-O, VREPRINT=Ctrl-R)
 	// Keep ISIG enabled so Ctrl+C still generates SIGINT
 	termios.Lflag &^= unix.ECHO | unix.ICANON | unix.IEXTEN
+	// NOFLSH: or Ctrl+C and Ctrl-Z throw away output that is not shown yet (and
+	// what was typed, which is why restore can do that)
+	termios.Lflag |= unix.NOFLSH
 	if err := unix.IoctlSetTermios(fd, unix.TCSETS, termios); err != nil {
-		return func() {}
+		return func(bool) {}
 	}
-	return func() {
+	return func(dropKeys bool) {
+		if dropKeys {
+			_ = unix.IoctlSetInt(fd, unix.TCFLSH, unix.TCIFLUSH)
+		}
 		_ = unix.IoctlSetTermios(fd, unix.TCSETS, &old)
 	}
 }
