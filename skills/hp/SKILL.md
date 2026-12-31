@@ -108,7 +108,8 @@ that host.
 - The same target twice is refused, and so is `-3` when one of the targets has a proxy (exit 1, nothing sent).
 - `-d` and `-D` step down each target alone.
 - On a terminal each target has a row with its name and live numbers, and its bar below. The same column is the same
-  moment in every bar. When all bars are full, a new block of bars starts below. That needs 20 columns and two rows per
+  moment in every bar. At the edge of the window all bars go on in a new row, each
+  below its own first one; when the window is full, a new block of bars starts below. That needs 20 columns and two rows per
   target plus one; in a smaller window hp says so on stderr and writes lines.
 
 ## JSON for scripts

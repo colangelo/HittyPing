@@ -119,7 +119,9 @@ func (sc blockScript) run(t *testing.T) string {
 }
 
 // blockModel is what must be on the screen: first the rows that never change
-// again, then the current block, then the row of the cursor.
+// again, then the current block, then the row of the cursor. In a block, every
+// target has its name and as many rows of its bar as the longest bar needs, up to
+// what the window has room for.
 type blockModel struct {
 	sc       blockScript
 	size     windowSize // known to the view
@@ -129,20 +131,47 @@ type blockModel struct {
 	first    int     // the first result of the current block
 	upToDate []int   // how many results the numbers of the row count
 	rows     []modelRows
+	ended    bool
 }
 
-// modelRows are the two rows of a target, kept while nothing of it changes.
+// modelRows are the rows of a target, kept while nothing of it changes. bar has a
+// line end after each row.
 type modelRows struct {
-	first, upToDate, results int
-	size                     windowSize
-	ended                    bool
-	name, cells              string
+	first, upToDate, results, barRows int
+	size                              windowSize
+	ended                             bool
+	name, bar                         string
 }
 
 func (m *blockModel) perRow() int { return (m.size.cols - 1) * m.perCell }
 
+func (m *blockModel) emptyRows() bool { return m.size.rows >= 3*len(m.sc.Names) }
+
+// mostRows is how many rows a bar can have: one row of the window is the cursor's.
+func (m *blockModel) mostRows() int {
+	rows, n := m.size.rows-1, len(m.sc.Names)
+	if m.emptyRows() {
+		rows -= n - 1
+	}
+	return rows/n - 1
+}
+
+// barRows is how many rows each bar has now.
+func (m *blockModel) barRows() int {
+	need := 1
+	for need < m.mostRows() && slices.ContainsFunc(m.results, func(ms []int) bool {
+		more := len(ms) - m.first - need*m.perRow()
+		return more >= m.perCell || m.ended && more > 0
+	}) {
+		need++
+	}
+	return need
+}
+
+func (m *blockModel) room() int { return m.barRows() * m.perRow() }
+
 func (m *blockModel) shown(target int) int {
-	return min(len(m.results[target])-m.first, m.perRow()) / m.perCell * m.perCell
+	return min(len(m.results[target])-m.first, m.room()) / m.perCell * m.perCell
 }
 
 func (m *blockModel) label(i int, ip bool) string {
@@ -168,10 +197,10 @@ func numbers(ms []int) string {
 	return fmt.Sprintf("%d/%d (%2d%%) lost; %d/%d/%dms; last: %dms", lost, len(ms), lost*100/max(1, len(ms)), low, sum/max(1, len(ms)-lost), high, last)
 }
 
-func (m *blockModel) cells(target int, ended bool) string {
+func (m *blockModel) bar(target int) string {
 	ms := m.results[target][m.first:]
 	n := m.shown(target)
-	var out strings.Builder
+	rows := make([]strings.Builder, m.barRows())
 	rtt := func(v int) time.Duration {
 		if v < 0 {
 			return -1
@@ -179,22 +208,27 @@ func (m *blockModel) cells(target int, ended bool) string {
 		return time.Duration(v) * time.Millisecond
 	}
 	for i := 0; i < n; i += m.perCell {
+		row := &rows[i/m.perRow()]
 		switch {
 		case m.perCell == 2:
-			out.WriteString(getBrailleChar(rtt(ms[i]), rtt(ms[i+1])))
+			row.WriteString(getBrailleChar(rtt(ms[i]), rtt(ms[i+1])))
 		case ms[i] < 0:
-			out.WriteString("!")
+			row.WriteString("!")
 		default:
-			out.WriteString(getBlock(rtt(ms[i])))
+			row.WriteString(getBlock(rtt(ms[i])))
 		}
 	}
-	if ended && n < m.perRow() && len(ms) > n {
-		out.WriteString(getBrailleHalf(rtt(ms[n])))
+	if m.ended && n < m.room() && len(ms) > n {
+		rows[n/m.perRow()].WriteString(getBrailleHalf(rtt(ms[n])))
 	}
-	return ansiEscape.ReplaceAllString(out.String(), "")
+	var all strings.Builder
+	for i := range rows {
+		all.WriteString(ansiEscape.ReplaceAllString(rows[i].String(), "") + "\n")
+	}
+	return all.String()
 }
 
-func (m *blockModel) block(ended bool) (lines []string) {
+func (m *blockModel) block() (lines []string) {
 	width, ips := 0, true
 	for _, ips = range []bool{true, false} {
 		width = 0
@@ -206,24 +240,24 @@ func (m *blockModel) block(ended bool) (lines []string) {
 		}
 	}
 	for i := range m.sc.Names {
-		if i > 0 && m.size.rows >= 3*len(m.sc.Names) {
+		if i > 0 && m.emptyRows() {
 			lines = append(lines, "")
 		}
 		old := m.rows[i]
-		now := modelRows{first: m.first, upToDate: m.upToDate[i], results: len(m.results[i]), size: m.size, ended: ended, name: old.name, cells: old.cells}
+		now := modelRows{first: m.first, upToDate: m.upToDate[i], results: len(m.results[i]), barRows: m.barRows(), size: m.size, ended: m.ended, name: old.name, bar: old.bar}
 		if now != old {
 			name := fmt.Sprintf("%-*s  %s", width, m.label(i, ips), numbers(m.results[i][:m.upToDate[i]]))
-			now.name, now.cells = strings.TrimRight(name[:min(len(name), m.size.cols-1)], " "), m.cells(i, ended)
+			now.name, now.bar = strings.TrimRight(name[:min(len(name), m.size.cols-1)], " "), m.bar(i)
 			m.rows[i] = now
 		}
-		lines = append(lines, now.name, now.cells)
+		lines = append(append(lines, now.name), strings.Split(strings.TrimSuffix(now.bar, "\n"), "\n")...)
 	}
 	return lines
 }
 
 func (m *blockModel) full() bool {
 	for i := range m.results {
-		if m.shown(i) < m.perRow() {
+		if m.shown(i) < m.mostRows()*m.perRow() {
 			return false
 		}
 	}
@@ -231,18 +265,23 @@ func (m *blockModel) full() bool {
 }
 
 // turn leaves the full block and starts the next one, if it is time.
-func (m *blockModel) turn(ended bool) bool {
+func (m *blockModel) turn() bool {
 	if !m.full() {
 		return false
 	}
 	waits := false
 	for i := range m.results {
-		n := len(m.results[i]) - m.first - m.perRow()
-		waits = waits || n >= m.perCell || ended && n > 0
+		n := len(m.results[i]) - m.first - m.room()
+		waits = waits || n >= m.perCell || m.ended && n > 0
 	}
 	if waits {
-		m.above = append(append(m.above, m.block(false)...), "", "")
-		m.first += m.perRow()
+		// The rest at the end is in the new block, and so is its half cell.
+		ended := m.ended
+		m.ended = false
+		full := m.block()
+		m.ended = ended
+		m.above = append(append(m.above, full...), "", "")
+		m.first += m.room()
 		m.count()
 	}
 	return waits
@@ -254,17 +293,22 @@ func (m *blockModel) count() {
 	}
 }
 
-// repeat starts a block of a new size, or after the shell's lines.
-func (m *blockModel) repeat(old []string, before []int, size windowSize) {
+// repeat starts a block of a new size, or after the shell's lines. It has the last
+// row of the one before, which had these rows and results.
+func (m *blockModel) repeat(old []string, before []int, rows int, size windowSize) {
 	m.above = append(old, "", "")
 	oldRow := m.perRow()
 	m.size = size
 	most, least := 0, 1<<30
 	for i := range before {
-		n := min(before[i]-m.first, oldRow) / m.perCell * m.perCell
+		n := min(before[i]-m.first, rows*oldRow) / m.perCell * m.perCell
 		most, least = max(most, n), min(least, n)
 	}
-	m.first += min(max(0, most-m.perRow()), least)
+	drop := 0
+	for most-drop > oldRow {
+		drop += oldRow
+	}
+	m.first += min(max(drop, most-m.mostRows()*m.perRow()), least)
 	m.count()
 }
 
@@ -283,7 +327,7 @@ func (sc blockScript) check(t *testing.T, out string, textAbove int, wrapsAtOnce
 	if !strings.Contains(sc.Args, "-q") {
 		m.above = append(m.above, fmt.Sprintf("HittyPing (v%s) %d targets (HTTPS)", version, len(sc.Names)))
 	}
-	event, ended := -1, false
+	event := -1
 	window := m.size
 	e.onMark = func() {
 		if t.Failed() || event >= len(sc.Events) {
@@ -292,16 +336,16 @@ func (sc blockScript) check(t *testing.T, out string, textAbove int, wrapsAtOnce
 		if event >= 0 {
 			switch ev := sc.Events[event]; {
 			case ev.End:
-				ended = true
-				for m.turn(true) {
+				m.ended = true
+				for m.turn() {
 				}
 				m.count()
 			case ev.Suspend:
-				old := append(m.above, m.block(false)...)
+				old := append(m.above, m.block()...)
 				if window != m.size { // while hp was stopped
 					old = e.above
 				}
-				m.repeat(append(old, strings.Split(strings.TrimSuffix(shellLines, "\n"), "\n")...), lengths(m.results), window)
+				m.repeat(append(old, strings.Split(strings.TrimSuffix(shellLines, "\n"), "\n")...), lengths(m.results), m.barRows(), window)
 			case ev.Cols > 0:
 				// The terminal cuts, and hp does not know it yet.
 				window = windowSize{ev.Cols, ev.Rows}
@@ -309,19 +353,21 @@ func (sc blockScript) check(t *testing.T, out string, textAbove int, wrapsAtOnce
 				event++
 				return
 			default:
-				before, full := lengths(m.results), m.full()
+				before, rows, full := lengths(m.results), m.barRows(), m.full()
 				m.results[ev.Target] = append(m.results[ev.Target], ev.MS)
 				if window != m.size {
-					m.repeat(e.above, before, window)
-				} else if !full || !m.turn(false) { // a result that fills the block is in its numbers
+					m.repeat(e.above, before, rows, window)
+				} else if m.barRows() > rows {
+					m.count() // the whole block is drawn again
+				} else if !full || !m.turn() { // a result that fills the block is in its numbers
 					m.upToDate[ev.Target]++
 				}
-				for m.turn(false) {
+				for m.turn() {
 				}
 			}
 		}
 		m.above = m.above[max(0, len(m.above)-e.h):] // the rest is out of sight
-		want := append(slices.Clone(m.above), m.block(ended)...)
+		want := append(slices.Clone(m.above), m.block()...)
 		row := len(want)
 		scrolled := max(0, row-e.h+1)
 		want = want[scrolled:]
@@ -396,8 +442,8 @@ func script(args string, targets, cols, rows int, evs []blockEvent) blockScript 
 }
 
 // The whole screen after every result, for all shapes of a block: on an empty
-// screen and at the end of a full one, over several blocks, with a target that is
-// behind by more than a row, and to the last half cell.
+// screen and at the end of a full one, with bars of several rows, over several
+// blocks, with a target that is behind by more than a row, and to the last half cell.
 func TestBlock_Screen(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -414,6 +460,14 @@ func TestBlock_Screen(t *testing.T) {
 		{"-q -b", 3, 39, 24, 233, 100},
 		{"-b", 2, 20, 5, 99, 9},
 		{"-b", 10, 100, 30, 201, 9},
+		// Up to 1, 2, 4 and 10 rows for each bar, over several blocks.
+		{"-q", 2, 20, 7, 150, 30},
+		{"-q -b", 3, 20, 12, 401, 90},
+		{"", 2, 39, 12, 660, 100},
+		{"-q", 2, 39, 24, 500, 60},
+		// A half cell at the end, alone in a new row and in a new block.
+		{"-q -b", 2, 20, 12, 2*38 + 1, 5},
+		{"-q -b", 2, 20, 12, 4*38 + 1, 5},
 	} {
 		t.Run(fmt.Sprintf("%d in %dx%d %s", tc.targets, tc.cols, tc.rows, tc.args), func(t *testing.T) {
 			t.Parallel()
@@ -521,8 +575,9 @@ func TestBlock_HeightLimits(t *testing.T) {
 // every result is on the screen once, as a cell or as a line.
 func TestBlock_TooSmallDuringARun(t *testing.T) {
 	t.Parallel()
-	for _, small := range []windowSize{{39, 4}, {19, 24}} {
-		t.Run(fmt.Sprintf("%dx%d", small.cols, small.rows), func(t *testing.T) {
+	for _, tc := range []struct{ rows, smallCols, smallRows int }{{9, 39, 4}, {9, 19, 24}, {24, 39, 4}} {
+		small := windowSize{tc.smallCols, tc.smallRows}
+		t.Run(fmt.Sprintf("%d rows to %dx%d", tc.rows, small.cols, small.rows), func(t *testing.T) {
 			t.Parallel()
 			evs := events(5, 3, 90, 60)
 			next := make([]int, 3)
@@ -532,7 +587,7 @@ func TestBlock_TooSmallDuringARun(t *testing.T) {
 			}
 			const before = 150
 			all := slices.Concat(evs[:before], []blockEvent{{Cols: small.cols, Rows: small.rows}}, evs[before:], []blockEvent{{End: true}})
-			parts := strings.SplitAfter(script("-q", 3, 39, 24, all).run(t), eventMark)
+			parts := strings.SplitAfter(script("-q", 3, 39, tc.rows, all).run(t), eventMark)
 			block := strings.Join(parts[:before+2], "")
 			lines := strings.ReplaceAll(strings.Join(parts[before+2:], ""), "\r\n", "\n")
 
@@ -551,8 +606,11 @@ func TestBlock_TooSmallDuringARun(t *testing.T) {
 			for i, name := range exampleNames[:3] {
 				cells := 0
 				for k, row := range screen {
-					if strings.HasPrefix(row, name) && k+1 < len(screen) {
-						cells += len([]rune(screen[k+1]))
+					if !strings.HasPrefix(row, name) {
+						continue
+					}
+					for k++; k < len(screen) && screen[k] != ""; k++ {
+						cells += len([]rune(screen[k]))
 					}
 				}
 				waited = waited || cells < strings.Count(fmt.Sprint(evs[:before]), fmt.Sprintf("{%d ", i))
@@ -567,8 +625,8 @@ func TestBlock_TooSmallDuringARun(t *testing.T) {
 					t.Errorf("%s: %d results shown; want 90", name, cells)
 				}
 			}
-			if !waited {
-				t.Error("no result waited for a new block: the test misses that case")
+			if waited != (tc.rows == 9) { // where a bar has only one row
+				t.Errorf("a result waited for a new block: %v", waited)
 			}
 		})
 	}
